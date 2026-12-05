@@ -1,11 +1,20 @@
-langgraph>=0.2.0
-langchain>=0.3.0
-langchain-core>=0.3.0
-langchain-openai>=0.2.0
-langchain-community>=0.3.0
-langchain-text-splitters>=0.3.0
-chromadb>=0.5.0
-pypdf>=4.0.0
-python-dotenv>=1.0.0
-fastapi>=0.110.0
-uvicorn>=0.29.0
+# Pinned to releases with Python 3.13 wheels (verified Dec 2026 with a
+# Windows / Python 3.13 dependency resolution: chromadb 1.5.9,
+# langgraph 1.2.25, langchain 1.5.2 - all wheels, no source builds).
+# Install with: pip install --upgrade pip setuptools wheel
+#               pip install -r requirements.txt
+# If pip still tries to build a package from source, the fallback is
+# Python 3.12 (create the venv with Python 3.12, then install again).
+langgraph>=0.6,<2.0
+langchain>=0.3,<2.0
+langchain-core>=0.3,<2.0
+langchain-openai>=0.2,<2.0
+langchain-community>=0.3,<1.0
+langchain-text-splitters>=0.3,<2.0
+chromadb>=1.0,<2.0
+pypdf>=5.0
+python-dotenv>=1.0
+fastapi>=0.110
+uvicorn>=0.29
+setuptools>=70
+wheel

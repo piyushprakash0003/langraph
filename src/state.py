@@ -9,3 +9,8 @@ class AgentState(TypedDict, total=False):
     review_count: int
     final_answer: str
     route: str
+    # Verifier agent output: {"checked": bool, "reason": str,
+    # "extracted_fields": list[dict], "trust_score": int | None,
+    # "verdict": "consistent" | "suspicious" | "not_checked",
+    # "fake_signs": list[str], "conflicts": list[str]}
+    verification: dict

@@ -1,45 +1,45 @@
-# Remote Access — laptop se kahin se bhi access
+# Remote Access — Access the System from Anywhere
 
-System hamesha tumhare laptop par chalta hai. Bahar se access ke
-3 tareeke hain — jo suit kare woh chuno.
+The system always runs on your laptop. There are 3 ways to access it
+from outside — pick the one that suits you.
 
-## Option 1: Same Wi-Fi / LAN (sabse easy, koi account nahi)
+## Option 1: Same Wi-Fi / LAN (easiest, no account needed)
 ```bash
 python -m src.app serve
 ```
-- Laptop par: http://localhost:8000
-- Phone / dusre device par (same Wi-Fi):
-  laptop ka local IP dekho (Windows: `ipconfig`, Mac/Linux: `ifconfig`)
-  phir kholo: http://<laptop-ip>:8000
-- Windows Firewall puche to Python ko Private network par Allow karo.
+- On the laptop: http://localhost:8000
+- On your phone or another device (same Wi-Fi):
+  find the laptop's local IP (Windows: `ipconfig`, Mac/Linux: `ifconfig`)
+  then open: http://<laptop-ip>:8000
+- If Windows Firewall asks, allow Python on the Private network.
 
-## Option 2: Private access kahin se bhi — Tailscale (recommended)
-1. Laptop aur phone dono par Tailscale install karke same account se login karo.
-2. Laptop par server chalao: `python -m src.app serve`
-3. Phone par kholo: http://<laptop-ka-tailscale-ip>:8000
-   (Tailscale app mein laptop ka 100.x.x.x IP dikhega)
-Ye private hai — internet par public nahi hota, sirf tumhare devices.
+## Option 2: Private access from anywhere — Tailscale (recommended)
+1. Install Tailscale on your laptop and phone and log in with the same account.
+2. Start the server on the laptop: `python -m src.app serve`
+3. Open on your phone: http://<laptop-tailscale-ip>:8000
+   (You can see the laptop's 100.x.x.x IP in the Tailscale app)
+This is private — it is not public on the internet, only your devices.
 
-## Option 3: Public link — Cloudflare Tunnel / ngrok (demo ke liye)
-Laptop par server chalao, phir dusri terminal mein:
+## Option 3: Public link — Cloudflare Tunnel / ngrok (for a demo)
+Start the server on the laptop, then in a second terminal run:
 ```bash
-# Cloudflare Tunnel (free, no signup for quick tunnel)
+# Cloudflare Tunnel (free, no signup for a quick tunnel)
 cloudflared tunnel --url http://localhost:8000
-# YA ngrok
+# OR ngrok
 ngrok http 8000
 ```
-Jo https link mile, woh kahin se bhi khulega.
-Dhyaan do: ye link public hai — jiske paas link hai woh tumhare
-documents se sawal puch sakta hai. Demo ke baad tunnel band kar do.
+The https link you get opens from anywhere.
+Note: this link is public — anyone with the link can ask questions
+from your documents. Close the tunnel after the demo.
 
-## Option 4: Hamesha online chahiye to deploy karo
-Laptop band ho to local system bhi band hoga. 24x7 chahiye to:
-- Is folder ke `Dockerfile` se kisi bhi cloud par deploy karo
-  (Render, Railway, Fly.io, Hugging Face Spaces — jo bhi tum chuno).
-- Wahan `.env` mein apna `OPENAI_API_KEY` set karo.
+## Option 4: Always online — deploy it
+If the laptop is off, the local system is off too. For 24x7 access:
+- Deploy with the `Dockerfile` in this folder to any cloud
+  (Render, Railway, Fly.io, Hugging Face Spaces — whichever you choose).
+- Set your `OPENAI_API_KEY` in the `.env` there.
 - Start command: `uvicorn src.api:app --host 0.0.0.0 --port 8000`
-- Deploy ke baad wahan ke documents ke liye `/ingest` ek baar chalao.
+- After deploying, run `/ingest` once for the documents there.
 
 ## Security notes
-- `.env` aur API key kabhi GitHub par mat dalo (`.gitignore` mein hai).
-- Public tunnel sirf demo ke liye rakho; roz ke use ke liye Tailscale best hai.
+- Never put `.env` or an API key on GitHub (it is in `.gitignore`).
+- Keep a public tunnel only for demos; Tailscale is best for daily use.

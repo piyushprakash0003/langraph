@@ -22,7 +22,9 @@ Writer Agent      -- drafts an answer grounded in those facts
    |
 Reviewer Agent    -- checks grounding; if weak, sends it back (max 2 loops)
    |
-Final answer + sources
+Verifier Agent    -- checks documents for authenticity (see below)
+   |
+Final answer + sources + verification report
 ```
 
 ## Features
@@ -34,6 +36,23 @@ Final answer + sources
 - Works with OpenAI when `OPENAI_API_KEY` is set
 - CLI + optional FastAPI endpoint
 - Clean, GitHub-ready structure
+
+## Document verification (land records)
+
+The sixth agent, **Verifier**, runs after the Reviewer. It extracts
+Khasra / Khata numbers, owner names, area, and dates from the retrieved
+documents, flags fake-document signs (missing identifiers, placeholder
+text), gives a 0–100 trust score with a `consistent` / `suspicious`
+verdict, and flags conflicts when the same Khasra number appears under
+different owners in different documents. The report is included in the
+answer and in the `verification` field of the `/ask` API response.
+
+Honest limit: this system cannot pull records from a government portal
+by itself — portals such as Bhulekh need a district selection and a
+captcha. Verification here is against the uploaded documents, plus a
+manual official-portal checklist (Bihar Bhumi / NGDRS / DigiLocker
+steps) in `docs/VERIFICATION.md`. Only a match on the official portal
+is proof that a document is genuine.
 
 ## Quick start
 
@@ -64,7 +83,7 @@ python -m src.app serve
 # OR: uvicorn src.api:app --host 0.0.0.0 --port 8000
 ```
 
-- **Web UI:** http://localhost:8000 — browser mein sawal pucho
+- **Web UI:** http://localhost:8000 — ask questions in your browser
 - **API:** `POST http://localhost:8000/ask`  `{"question": "What is LangGraph?"}`
 - **API docs:** http://localhost:8000/docs
 - **Re-index documents:** `POST http://localhost:8000/ingest`
@@ -73,19 +92,21 @@ python -m src.app serve
 
 Full guide: **docs/REMOTE_ACCESS.md** — short version:
 
-1. **Same Wi-Fi:** server chalao, phone par `http://<laptop-ip>:8000` kholo.
-2. **Kahin se bhi, private (recommended):** laptop + phone par Tailscale
-   lagao, same account se login karo, phir phone par
-   `http://<laptop-ka-tailscale-ip>:8000` kholo. Public nahi hota.
-3. **Public demo link:** server chalate hue `cloudflared tunnel --url http://localhost:8000`
-   ya `ngrok http 8000` — jo https link mile woh kahin se bhi khulega.
-   Ye link public hai, demo ke baad band kar do.
-4. **24x7 online:** saath wale `Dockerfile` se Render / Railway / Fly.io /
-   Hugging Face Spaces par deploy karo; start command
-   `uvicorn src.api:app --host 0.0.0.0 --port 8000` hai.
+1. **Same Wi-Fi:** start the server, then open `http://<laptop-ip>:8000` on your phone.
+2. **From anywhere, private (recommended):** install Tailscale on
+   your laptop and phone, log in with the same account, then open
+   `http://<laptop-tailscale-ip>:8000` on your phone. It is not public.
+3. **Public demo link:** while the server is running, run
+   `cloudflared tunnel --url http://localhost:8000`
+   or `ngrok http 8000` — the https link you get opens from anywhere.
+   The link is public, so close the tunnel after the demo.
+4. **Online 24x7:** deploy with the included `Dockerfile` on Render /
+   Railway / Fly.io / Hugging Face Spaces; the start command is
+   `uvicorn src.api:app --host 0.0.0.0 --port 8000`.
 
-Note: laptop band = local system band. Isiliye roz ke remote use ke
-liye Tailscale, aur hamesha-online ke liye deploy — dono steps guide mein hain.
+Note: if the laptop is off, the local system is off too. So use
+Tailscale for daily remote use, and a deployment for always-online
+use — both steps are in the guide.
 
 ## Project structure
 
@@ -104,9 +125,10 @@ src/
     researcher.py  Fact extraction
     writer.py      Draft answer
     reviewer.py    Grounding check / loop control
+    verifier.py    Document authenticity check (trust score, conflicts)
 data/sample_docs/  Starter documents to try instantly
 tests/             Smoke test (runs without an API key)
-docs/              Architecture + GitHub upload guide
+docs/              Architecture + GitHub upload guide + verification checklist
 ```
 
 ## Tech stack

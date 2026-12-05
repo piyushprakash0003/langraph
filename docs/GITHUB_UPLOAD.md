@@ -1,4 +1,4 @@
-# GitHub par upload karna
+# Uploading to GitHub
 
 ```bash
 cd langgraph_rag_multi_agent
@@ -6,13 +6,13 @@ git init
 git add .
 git commit -m "LangGraph RAG multi-agent system"
 ```
-Phir github.com par nayi repository banao (code upload mat karo wahan se),
-aur ye chalao (apna username aur repo naam dalo):
+Then create a new repository on github.com (do not upload code there),
+and run this (replace with your username and repo name):
 
 ```bash
 git remote add origin https://github.com/<username>/<repo>.git
 git branch -M main
 git push -u origin main
 ```
-`.env` upload nahi hoga — woh `.gitignore` mein hai. Apni documents
-agar private hain to `data/` ki woh files add karne se pehle hata do.
+`.env` will not be uploaded — it is in `.gitignore`. If your documents
+are private, remove those files from `data/` before adding them.

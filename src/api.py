@@ -20,7 +20,8 @@ def health():
 def ask(req: AskRequest):
     result = run(req.question)
     return {"answer": result.get("final_answer") or result.get("draft", ""),
-            "sources": sorted({d["source"] for d in result.get("retrieved_docs", [])})}
+            "sources": sorted({d["source"] for d in result.get("retrieved_docs", [])}),
+            "verification": result.get("verification", {})}
 
 @app.post("/ingest")
 def do_ingest():
@@ -32,7 +33,7 @@ HTML = """<!doctype html><html><head><meta charset="utf-8">
 textarea{width:100%;height:90px}button{padding:10px 18px;margin-top:8px}
 #out{white-space:pre-wrap;background:#f6f6f6;padding:16px;border-radius:8px;margin-top:16px}</style>
 </head><body><h2>LangGraph RAG Multi-Agent System</h2>
-<p>Apne documents se sawal pucho — agents dhundh kar, source ke saath jawab denge.</p>
+<p>Ask questions from your documents — the agents search them and answer with sources.</p>
 <textarea id="q" placeholder="What is retrieval-augmented generation?"></textarea>
 <button onclick="ask()">Ask</button><div id="out"></div>
 <script>async function ask(){document.getElementById('out').textContent='Agents are working...';
