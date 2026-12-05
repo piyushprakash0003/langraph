@@ -1,0 +1,17 @@
+Retrieval-Augmented Generation (RAG)
+
+Retrieval-Augmented Generation, or RAG, is a technique that connects a
+large language model to external documents. Before answering, the system
+retrieves relevant passages from a document store and gives them to the
+model as context. This grounds the answer in real source material and
+reduces made-up answers.
+
+A typical RAG pipeline has two phases. In indexing, documents are split
+into chunks, converted into embeddings, and stored in a vector database.
+In retrieval, a user question is embedded, the most similar chunks are
+found, and those chunks are passed to the model along with the question.
+
+LangGraph is a framework for building stateful multi-agent workflows as
+graphs. Each agent is a node, edges define the flow, and shared state is
+passed between nodes. Conditional edges let a supervisor route work or
+let a reviewer send a draft back for revision.
