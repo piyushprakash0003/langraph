@@ -1,0 +1,1883 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>LangGraph RAG Multi-Agent System</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root{
+        --bg:#edf1f4; --surface:#ffffff; --surface-2:#e2e9ee; --surface-3:#f6f8f9;
+        --ink:#0e1a23; --muted:#4f6270; --faint:#71848f;
+        --line:#c3d0d8; --line-strong:#9db1bd;
+        --teal:#0a6b57; --teal-soft:#d7ebe4; --teal-ink:#ffffff;
+        --orange:#cf4517; --orange-soft:#fbe7dd;
+        --blue:#1d5fa8; --blue-soft:#dde9f5;
+        --violet:#5b4bc4; --violet-soft:#e6e2f7;
+        --rose:#b02a5e; --rose-soft:#f8e0eb;
+        --amber:#9a6a00; --amber-soft:#f6ecd2;
+        --danger:#b3261e; --danger-soft:#fbe3e1;
+        --code-bg:#0c161e; --code-ink:#cfe3ee; --code-dim:#7e97a6;
+        --shadow:0 1px 2px rgba(14,26,35,.07), 0 8px 28px rgba(14,26,35,.07);
+        --font-body:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        --font-display:"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+        --font-mono:ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#0a1117; --surface:#111c25; --surface-2:#182632; --surface-3:#0d1720;
+          --ink:#e7eff4; --muted:#a3b6c2; --faint:#7e95a3;
+          --line:#2a3c49; --line-strong:#3d5566;
+          --teal:#35c09d; --teal-soft:#123129; --teal-ink:#06110d;
+          --orange:#ff8552; --orange-soft:#3a2015;
+          --blue:#6cabec; --blue-soft:#16293f;
+          --violet:#a79bf0; --violet-soft:#262052;
+          --rose:#ef7dab; --rose-soft:#3a1a29;
+          --amber:#e3b94e; --amber-soft:#38300f;
+          --danger:#ff8a80; --danger-soft:#3d1714;
+          --code-bg:#05090d; --code-ink:#cfe3ee; --code-dim:#718b9a;
+          --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35);
+        }
+      }
+      *{ box-sizing:border-box; }
+      html{ scroll-behavior:smooth; }
+      @media (prefers-reduced-motion: reduce){ html{ scroll-behavior:auto; } }
+      body{ margin:0; background:var(--bg); color:var(--ink); font-family:var(--font-body); font-size:16px; line-height:1.6; -webkit-font-smoothing:antialiased; }
+      a{ color:var(--teal); }
+      .wrap{ max-width:1120px; margin:0 auto; padding:0 20px; }
+
+      /* ---------- nav ---------- */
+      .topnav{ position:sticky; top:0; z-index:40; background:color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+      .topnav .wrap{ display:flex; align-items:center; gap:6px; overflow-x:auto; scrollbar-width:none; padding-top:8px; padding-bottom:8px; }
+      .topnav .wrap::-webkit-scrollbar{ display:none; }
+      .topnav a{ flex:0 0 auto; text-decoration:none; color:var(--muted); font-size:.86rem; font-weight:600; padding:8px 12px; border-radius:999px; min-height:36px; display:inline-flex; align-items:center; }
+      .topnav a:hover{ color:var(--ink); background:var(--surface-2); }
+      .topnav a.cta{ background:var(--ink); color:var(--bg); margin-left:auto; }
+      .topnav a.cta:hover{ background:var(--ink); color:var(--bg); opacity:.85; }
+
+      /* ---------- hero ---------- */
+      .hero{ padding:52px 0 8px; }
+      .hero-grid{ display:grid; grid-template-columns:1.15fr .85fr; gap:36px; align-items:start; }
+      .hero h1{ font-family:var(--font-display); font-weight:600; font-size:clamp(2.1rem, 5.2vw, 3.4rem); line-height:1.08; letter-spacing:-.01em; margin:0 0 16px; }
+      .hero h1 em{ font-style:italic; color:var(--teal); }
+      .hero .lede{ font-size:1.13rem; color:var(--muted); margin:0 0 22px; max-width:34em; }
+      .hero .lede strong{ color:var(--ink); }
+      .byline{ font-family:var(--font-mono); font-size:.82rem; color:var(--faint); margin:0 0 20px; }
+      .byline b{ color:var(--ink); font-weight:600; }
+      .hero-actions{ display:flex; flex-wrap:wrap; gap:10px; margin-bottom:26px; }
+      .btn{ display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:10px 18px; border-radius:10px; font-weight:700; font-size:.95rem; text-decoration:none; border:1px solid transparent; cursor:pointer; font-family:var(--font-body); }
+      .btn-primary{ background:var(--teal); color:var(--teal-ink); }
+      .btn-primary:hover{ filter:brightness(1.08); }
+      .btn-ghost{ background:var(--surface); color:var(--ink); border-color:var(--line-strong); }
+      .btn-ghost:hover{ border-color:var(--ink); }
+      .stack-pills{ display:flex; flex-wrap:wrap; gap:8px; list-style:none; margin:0; padding:0; }
+      .stack-pills li{ font-family:var(--font-mono); font-size:.8rem; padding:6px 12px; border:1px solid var(--line-strong); border-radius:999px; background:var(--surface); color:var(--ink); }
+      .stack-pills li span{ color:var(--faint); }
+
+      .hero-panel{ background:var(--code-bg); color:var(--code-ink); border-radius:16px; padding:22px; box-shadow:var(--shadow); font-family:var(--font-mono); }
+      .hero-panel .hp-title{ font-size:.78rem; letter-spacing:.08em; text-transform:uppercase; color:var(--code-dim); margin:0 0 14px; }
+      .hp-flow{ display:flex; flex-direction:column; gap:0; }
+      .hp-step{ display:flex; gap:12px; align-items:flex-start; }
+      .hp-dot{ flex:0 0 auto; width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:.72rem; font-weight:700; color:#06110d; margin-top:1px; }
+      .hp-step p{ margin:0; font-size:.86rem; line-height:1.45; }
+      .hp-step p b{ color:#fff; font-weight:700; }
+      @media (prefers-color-scheme: light){ .hp-step p b{ color:#fff; } }
+      .hp-line{ width:2px; height:16px; background:#2a3f4d; margin:3px 0 3px 12px; }
+      .hp-note{ margin:16px 0 0; padding-top:14px; border-top:1px dashed #2a3f4d; font-size:.8rem; color:var(--code-dim); line-height:1.55; }
+      .hp-note b{ color:var(--code-ink); }
+
+      /* ---------- sections ---------- */
+      section{ padding:52px 0 4px; }
+      .sec-head{ max-width:44em; margin-bottom:26px; }
+      .sec-head h2{ font-family:var(--font-display); font-weight:600; font-size:clamp(1.6rem, 3.4vw, 2.15rem); line-height:1.15; margin:0 0 10px; }
+      .sec-head p{ color:var(--muted); margin:0; font-size:1.02rem; }
+      .sec-num{ font-family:var(--font-mono); font-size:.8rem; color:var(--teal); font-weight:700; display:block; margin-bottom:8px; }
+
+      /* what it does */
+      .does-grid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; }
+      .does-item{ background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:22px; box-shadow:var(--shadow); }
+      .does-item .n{ font-family:var(--font-mono); font-size:.78rem; font-weight:700; color:var(--teal); border:1px solid var(--teal); width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; margin-bottom:14px; }
+      .does-item h3{ margin:0 0 8px; font-size:1.05rem; }
+      .does-item p{ margin:0; color:var(--muted); font-size:.94rem; }
+      .plain-note{ margin-top:16px; background:var(--surface-3); border:1px dashed var(--line-strong); border-radius:12px; padding:16px 20px; color:var(--muted); font-size:.95rem; }
+      .plain-note b{ color:var(--ink); }
+
+      /* ---------- agents ---------- */
+      .agent-layout{ display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:start; }
+      .agent-list{ display:flex; flex-direction:column; gap:10px; }
+      .agent-btn{ text-align:left; width:100%; background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px 18px; cursor:pointer; font-family:var(--font-body); color:var(--ink); display:flex; gap:14px; align-items:flex-start; box-shadow:var(--shadow); transition:border-color .15s ease; }
+      .agent-btn:hover{ border-color:var(--line-strong); }
+      .agent-btn[aria-pressed="true"]{ border-color:var(--ink); outline:2px solid var(--ink); outline-offset:-1px; }
+      .agent-badge{ flex:0 0 auto; width:40px; height:40px; border-radius:11px; display:flex; align-items:center; justify-content:center; font-family:var(--font-mono); font-weight:700; font-size:.85rem; }
+      .agent-btn h3{ margin:0 0 3px; font-size:1rem; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+      .agent-btn h3 .order{ font-family:var(--font-mono); font-size:.72rem; color:var(--faint); font-weight:600; }
+      .agent-btn p{ margin:0; color:var(--muted); font-size:.9rem; line-height:1.5; }
+      .c-teal{ background:var(--teal-soft); color:var(--teal); } .c-blue{ background:var(--blue-soft); color:var(--blue); }
+      .c-violet{ background:var(--violet-soft); color:var(--violet); } .c-orange{ background:var(--orange-soft); color:var(--orange); }
+      .c-rose{ background:var(--rose-soft); color:var(--rose); } .c-amber{ background:var(--amber-soft); color:var(--amber); }
+
+      .agent-detail{ background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:26px; box-shadow:var(--shadow); position:sticky; top:64px; }
+      .agent-detail h3{ font-family:var(--font-display); font-size:1.45rem; margin:0 0 4px; font-weight:600; }
+      .agent-detail .role{ color:var(--muted); margin:0 0 18px; font-size:.98rem; }
+      .io-rows{ display:flex; flex-direction:column; gap:0; border-top:1px solid var(--line); }
+      .io-row{ display:grid; grid-template-columns:96px 1fr; gap:12px; padding:12px 0; border-bottom:1px solid var(--line); font-size:.93rem; }
+      .io-row dt{ font-family:var(--font-mono); font-size:.74rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--faint); padding-top:3px; }
+      .io-row dd{ margin:0; color:var(--ink); }
+      .io-row dd span{ color:var(--muted); }
+      .agent-detail .simple{ margin:18px 0 0; background:var(--surface-3); border-radius:10px; padding:14px 16px; font-size:.93rem; color:var(--muted); }
+      .agent-detail .simple b{ color:var(--ink); }
+
+      /* ---------- workflow ---------- */
+      .graph-shell{ background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:26px 22px 20px; box-shadow:var(--shadow); }
+      .graph-flow{ display:flex; align-items:stretch; gap:0; }
+      .g-node{ flex:1 1 0; min-width:0; }
+      .g-node button{ width:100%; height:100%; background:var(--surface-3); border:1.5px solid var(--line-strong); border-radius:12px; padding:12px 8px; cursor:pointer; font-family:var(--font-body); color:var(--ink); display:flex; flex-direction:column; align-items:center; gap:5px; text-align:center; }
+      .g-node button:hover{ border-color:var(--ink); }
+      .g-node button[aria-pressed="true"]{ border-color:var(--ink); background:var(--surface); outline:2px solid var(--ink); outline-offset:-1px; }
+      .g-node .g-badge{ width:30px; height:30px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-family:var(--font-mono); font-weight:700; font-size:.76rem; }
+      .g-node .g-name{ font-weight:700; font-size:.86rem; line-height:1.25; }
+      .g-node .g-sub{ font-size:.72rem; color:var(--faint); line-height:1.3; }
+      .g-arrow{ flex:0 0 26px; display:flex; align-items:center; justify-content:center; color:var(--faint); font-size:1.05rem; font-weight:700; }
+      .g-loop{ margin-top:18px; border:1.5px dashed var(--orange); color:var(--ink); background:var(--orange-soft); border-radius:12px; padding:13px 16px; font-size:.92rem; display:flex; gap:10px; align-items:flex-start; }
+      .g-loop .tag{ flex:0 0 auto; font-family:var(--font-mono); font-size:.7rem; font-weight:700; letter-spacing:.05em; background:var(--orange); color:#fff; border-radius:6px; padding:3px 8px; margin-top:2px; }
+      @media (prefers-color-scheme: dark){ .g-loop .tag{ color:#1c0d06; } }
+      .state-box{ margin-top:16px; background:var(--code-bg); border-radius:12px; padding:18px 20px; overflow-x:auto; }
+      .state-box pre{ margin:0; font-family:var(--font-mono); font-size:.82rem; line-height:1.65; color:var(--code-ink); white-space:pre; }
+      .state-box .k{ color:#8fd8c3; } .state-box .c{ color:var(--code-dim); }
+      .state-caption{ font-size:.88rem; color:var(--muted); margin:12px 2px 0; }
+
+      /* ---------- demo ---------- */
+      .demo-shell{ background:var(--surface); border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow); overflow:hidden; }
+      .demo-head{ padding:22px 26px 0; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
+      .demo-head h3{ margin:0; font-size:1.08rem; }
+      .sample-tag{ font-family:var(--font-mono); font-size:.72rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; background:var(--amber-soft); color:var(--amber); border:1px solid var(--amber); border-radius:999px; padding:5px 11px; }
+      .demo-grid{ display:grid; grid-template-columns:340px 1fr; gap:0; }
+      .docs-pane{ border-right:1px solid var(--line); padding:20px 22px 26px; background:var(--surface-3); }
+      .docs-pane h4, .run-pane h4{ font-family:var(--font-mono); font-size:.74rem; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--faint); margin:0 0 12px; }
+      .doc-block{ margin-bottom:18px; }
+      .doc-block:last-child{ margin-bottom:0; }
+      .doc-title{ font-weight:700; font-size:.9rem; margin:0 0 8px; display:flex; gap:8px; align-items:baseline; }
+      .doc-title .fmt{ font-family:var(--font-mono); font-size:.68rem; color:var(--faint); font-weight:600; }
+      .chunk{ border:1px solid var(--line); background:var(--surface); border-radius:10px; padding:10px 12px; margin-bottom:8px; font-size:.82rem; line-height:1.55; color:var(--muted); transition:border-color .2s ease, background .2s ease; }
+      .chunk .cid{ font-family:var(--font-mono); font-size:.68rem; font-weight:700; color:var(--faint); display:block; margin-bottom:3px; }
+      .chunk.hit{ border-color:var(--teal); background:var(--teal-soft); color:var(--ink); }
+      .chunk.hit .cid{ color:var(--teal); }
+      .run-pane{ padding:20px 26px 26px; min-width:0; }
+      .preset-row{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+      .preset{ border:1px solid var(--line-strong); background:var(--surface); color:var(--ink); border-radius:999px; padding:8px 14px; font-size:.85rem; font-weight:600; cursor:pointer; font-family:var(--font-body); min-height:38px; }
+      .preset:hover{ border-color:var(--ink); }
+      .preset.warn{ border-style:dashed; color:var(--muted); }
+      .ask-row{ display:flex; gap:10px; }
+      .ask-row input{ flex:1 1 auto; min-width:0; border:1.5px solid var(--line-strong); border-radius:11px; padding:11px 14px; font-size:.98rem; font-family:var(--font-body); background:var(--surface); color:var(--ink); min-height:46px; }
+      .ask-row input:focus{ outline:2px solid var(--teal); outline-offset:1px; border-color:var(--teal); }
+      .ask-row .btn{ flex:0 0 auto; min-height:46px; }
+      .ask-hint{ font-size:.84rem; color:var(--faint); margin:9px 0 0; }
+      .trace{ margin-top:22px; display:none; }
+      .trace.show{ display:block; }
+      .trace-step{ display:flex; gap:14px; opacity:0; transform:translateY(6px); transition:opacity .3s ease, transform .3s ease; }
+      @media (prefers-reduced-motion: reduce){ .trace-step{ transition:none; transform:none; } }
+      .trace-step.in{ opacity:1; transform:none; }
+      .trace-rail{ display:flex; flex-direction:column; align-items:center; flex:0 0 auto; }
+      .trace-dot{ width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:var(--font-mono); font-size:.72rem; font-weight:700; border:2px solid var(--line-strong); background:var(--surface); color:var(--faint); }
+      .trace-step.done .trace-dot{ border-color:transparent; }
+      .trace-line{ width:2px; flex:1 1 auto; min-height:14px; background:var(--line); margin:4px 0; }
+      .trace-step:last-child .trace-line{ display:none; }
+      .trace-body{ padding-bottom:20px; min-width:0; flex:1 1 auto; }
+      .trace-body h5{ margin:2px 0 4px; font-size:.97rem; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+      .trace-status{ font-family:var(--font-mono); font-size:.68rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; border-radius:999px; padding:3px 9px; }
+      .st-ok{ background:var(--teal-soft); color:var(--teal); } .st-fail{ background:var(--danger-soft); color:var(--danger); } .st-skip{ background:var(--surface-2); color:var(--muted); }
+      .trace-body p{ margin:0; color:var(--muted); font-size:.9rem; line-height:1.55; }
+      .trace-body p code, .chunk code{ font-family:var(--font-mono); font-size:.82em; background:var(--surface-2); border-radius:5px; padding:1px 5px; color:var(--ink); }
+      .trace-body .found{ margin-top:8px; display:flex; flex-wrap:wrap; gap:6px; }
+      .found-chip{ font-family:var(--font-mono); font-size:.72rem; font-weight:700; border:1px solid var(--teal); color:var(--teal); background:var(--teal-soft); border-radius:999px; padding:4px 10px; }
+      .answer-box{ margin-top:6px; border-radius:14px; padding:20px 22px; display:none; }
+      .answer-box.show{ display:block; }
+      .answer-box.ok{ background:var(--teal-soft); border:1px solid var(--teal); }
+      .answer-box.blocked{ background:var(--danger-soft); border:1px solid var(--danger); }
+      .answer-box h5{ margin:0 0 8px; font-size:.8rem; font-family:var(--font-mono); letter-spacing:.07em; text-transform:uppercase; }
+      .answer-box.ok h5{ color:var(--teal); } .answer-box.blocked h5{ color:var(--danger); }
+      .answer-box .ans{ margin:0; font-size:1.04rem; line-height:1.6; color:var(--ink); }
+      .answer-box .sources{ margin:14px 0 0; padding-top:12px; border-top:1px solid color-mix(in srgb, currentColor 18%, transparent); font-size:.86rem; color:var(--muted); }
+      .answer-box .sources b{ color:var(--ink); display:block; margin-bottom:6px; font-size:.8rem; }
+      .src-link{ display:inline-block; margin:0 6px 6px 0; font-family:var(--font-mono); font-size:.74rem; font-weight:700; text-decoration:none; border:1px solid var(--line-strong); background:var(--surface); color:var(--ink); border-radius:8px; padding:6px 10px; min-height:32px; }
+      .src-link:hover{ border-color:var(--ink); }
+
+      /* ---------- upload ---------- */
+      .upload-panel{ border-top:1px solid var(--line); border-bottom:1px solid var(--line); background:var(--surface-3); padding:20px 26px 22px; }
+      .upload-top{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:8px; }
+      .upload-top h4{ margin:0; font-size:1rem; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+      .u-badge{ font-family:var(--font-mono); font-size:.68rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; background:var(--violet); color:#fff; border-radius:999px; padding:4px 10px; }
+      @media (prefers-color-scheme: dark){ .u-badge{ color:#171233; background:var(--violet); } }
+      .upload-note{ margin:0 0 16px; color:var(--muted); font-size:.9rem; line-height:1.55; max-width:62em; }
+      .upload-note b{ color:var(--ink); }
+      .upload-grid{ display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; }
+      .upload-box{ background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px; }
+      .upload-box label{ display:block; font-family:var(--font-mono); font-size:.72rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--faint); margin-bottom:10px; }
+      .file-input{ width:100%; font-size:.9rem; color:var(--ink); }
+      .file-help{ margin:9px 0 0; font-size:.82rem; color:var(--faint); line-height:1.5; }
+      .upload-box textarea, .upload-box input[type="text"]{ width:100%; border:1.5px solid var(--line-strong); border-radius:10px; padding:10px 12px; font-size:.92rem; font-family:var(--font-body); background:var(--surface); color:var(--ink); line-height:1.55; }
+      .upload-box textarea{ resize:vertical; min-height:108px; }
+      .upload-box textarea:focus, .upload-box input[type="text"]:focus{ outline:2px solid var(--violet); outline-offset:1px; border-color:var(--violet); }
+      .upload-box input[type="text"]{ margin-top:10px; min-height:42px; }
+      .upload-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; align-items:center; }
+      .btn-violet{ background:var(--violet); color:#fff; }
+      @media (prefers-color-scheme: dark){ .btn-violet{ color:#171233; } }
+      .btn-violet:hover{ filter:brightness(1.08); }
+      .upload-status{ margin-top:12px; font-size:.88rem; line-height:1.55; border-radius:10px; padding:11px 14px; display:none; }
+      .upload-status.show{ display:block; }
+      .upload-status.ok{ background:var(--violet-soft); border:1px solid var(--violet); color:var(--ink); }
+      .upload-status.err{ background:var(--danger-soft); border:1px solid var(--danger); color:var(--ink); }
+      .doc-block.uploaded{ border:1.5px dashed var(--violet); border-radius:12px; padding:12px; background:var(--violet-soft); margin-left:-12px; margin-right:-12px; }
+      .doc-block.uploaded .doc-title{ color:var(--ink); }
+      .u-doc-badge{ font-family:var(--font-mono); font-size:.64rem; font-weight:800; letter-spacing:.05em; text-transform:uppercase; background:var(--violet); color:#fff; border-radius:999px; padding:3px 8px; white-space:nowrap; }
+      @media (prefers-color-scheme: dark){ .u-doc-badge{ color:#171233; } }
+      .chunk.u-chunk{ border-color:var(--violet); }
+      .chunk.u-chunk .cid{ color:var(--violet); }
+      .chunk.u-chunk.hit{ border-color:var(--teal); }
+      .chunk.u-chunk.hit .cid{ color:var(--teal); }
+      @media (max-width: 900px){ .upload-grid{ grid-template-columns:1fr; } .upload-panel{ padding:18px 20px 20px; } }
+
+      /* ---------- console / architecture / code ---------- */
+      .demo-label{ display:inline-flex; align-items:center; gap:8px; font-family:var(--font-mono); font-size:.72rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; background:var(--ink); color:var(--bg); border-radius:999px; padding:6px 12px; margin-bottom:14px; }
+      .demo-label i{ width:8px; height:8px; border-radius:50%; background:#35c09d; display:inline-block; }
+      .console-bar{ display:flex; flex-wrap:wrap; gap:8px; padding:14px 26px; border-top:1px solid var(--line); background:var(--code-bg); color:var(--code-ink); font-family:var(--font-mono); font-size:.76rem; }
+      .console-bar span{ border:1px solid #2a3f4d; border-radius:999px; padding:5px 10px; display:inline-flex; gap:7px; align-items:center; }
+      .console-bar b{ color:#fff; } .console-bar .dot{ width:7px; height:7px; border-radius:50%; background:#35c09d; }
+      .console-bar .dot.amber{ background:#e3b94e; } .console-bar .dot.violet{ background:#a79bf0; }
+      .arch-legend{ display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+      .arch-legend span{ font-family:var(--font-mono); font-size:.72rem; font-weight:700; border:1px solid var(--line); background:var(--surface-3); border-radius:999px; padding:5px 10px; color:var(--muted); }
+      .arch-legend b{ color:var(--ink); }
+      .state-flow{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:16px; font-family:var(--font-mono); font-size:.74rem; }
+      .state-flow code{ background:var(--surface-3); border:1px solid var(--line); border-radius:7px; padding:5px 8px; color:var(--ink); }
+      .state-flow em{ color:var(--faint); font-style:normal; font-weight:700; }
+      .code-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:16px; }
+      .code-card{ background:var(--code-bg); border-radius:12px; overflow:hidden; }
+      .code-card h4{ margin:0; padding:11px 14px; color:var(--code-dim); font-family:var(--font-mono); font-size:.72rem; letter-spacing:.06em; text-transform:uppercase; border-bottom:1px solid #223645; display:flex; justify-content:space-between; gap:10px; }
+      .code-card h4 b{ color:var(--code-ink); text-transform:none; letter-spacing:0; }
+      .code-card pre{ margin:0; padding:14px; overflow-x:auto; font-family:var(--font-mono); font-size:.76rem; line-height:1.6; color:var(--code-ink); white-space:pre; }
+      .code-card .k{ color:#8fd8c3; } .code-card .c{ color:var(--code-dim); } .code-card .s{ color:#f2c879; }
+      .agent-status-row{ display:grid; grid-template-columns:repeat(6,1fr); gap:6px; margin:14px 0 4px; }
+      .as-chip{ border:1px solid var(--line); background:var(--surface-3); border-radius:9px; padding:7px 6px; text-align:center; font-size:.68rem; line-height:1.3; }
+      .as-chip b{ display:block; font-size:.74rem; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .as-chip span{ font-family:var(--font-mono); font-size:.64rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--faint); }
+      .as-chip.active{ border-color:var(--teal); background:var(--teal-soft); } .as-chip.active span{ color:var(--teal); }
+      .as-chip.done{ border-color:var(--teal); } .as-chip.done span{ color:var(--teal); }
+      .as-chip.blocked{ border-color:var(--danger); background:var(--danger-soft); } .as-chip.blocked span{ color:var(--danger); }
+      .as-chip.idle span{ color:var(--faint); }
+      .log-io{ margin-top:10px; border:1px solid var(--line); border-radius:10px; overflow:hidden; font-size:.82rem; }
+      .log-io div{ display:grid; grid-template-columns:74px 1fr; gap:10px; padding:7px 10px; border-bottom:1px solid var(--line); background:var(--surface); }
+      .log-io div:last-child{ border-bottom:none; }
+      .log-io dt{ font-family:var(--font-mono); font-size:.64rem; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--faint); padding-top:2px; }
+      .log-io dd{ margin:0; color:var(--muted); line-height:1.5; word-break:break-word; } .log-io dd b{ color:var(--ink); }
+      .state-live{ margin-top:16px; background:var(--code-bg); border-radius:12px; padding:14px 16px; display:none; }
+      .state-live.show{ display:block; }
+      .state-live h4{ margin:0 0 8px; color:var(--code-dim); font-family:var(--font-mono); font-size:.7rem; letter-spacing:.07em; text-transform:uppercase; }
+      .state-live pre{ margin:0; font-family:var(--font-mono); font-size:.76rem; line-height:1.6; color:var(--code-ink); white-space:pre-wrap; word-break:break-word; }
+      .verdict-pill{ font-family:var(--font-mono); font-size:.72rem; font-weight:800; border-radius:999px; padding:5px 11px; border:1px solid var(--line-strong); }
+      .verdict-pill.ok{ background:var(--teal-soft); color:var(--teal); border-color:var(--teal); }
+      .verdict-pill.blocked{ background:var(--danger-soft); color:var(--danger); border-color:var(--danger); }
+      @media (max-width:900px){ .code-grid{ grid-template-columns:1fr; } .agent-status-row{ grid-template-columns:repeat(3,1fr); } .console-bar{ padding:12px 20px; } }
+      @media (max-width:560px){ .agent-status-row{ grid-template-columns:repeat(2,1fr); } .log-io div{ grid-template-columns:64px 1fr; } }
+
+      /* ---------- RAG pipeline ---------- */
+      .rag-steps{ display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; }
+      .rag-step{ background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:20px; box-shadow:var(--shadow); position:relative; }
+      .rag-step .phase{ font-family:var(--font-mono); font-size:.7rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--faint); display:block; margin-bottom:10px; }
+      .rag-step h3{ margin:0 0 8px; font-size:1.02rem; }
+      .rag-step p{ margin:0; color:var(--muted); font-size:.9rem; line-height:1.55; }
+      .rag-step .mini{ margin-top:14px; font-family:var(--font-mono); font-size:.74rem; line-height:1.6; background:var(--surface-3); border:1px solid var(--line); border-radius:9px; padding:10px 12px; color:var(--muted); word-break:break-word; }
+      .rag-step .mini b{ color:var(--ink); }
+
+      /* ---------- stack ---------- */
+      .stack-table{ background:var(--surface); border:1px solid var(--line); border-radius:16px; overflow:hidden; box-shadow:var(--shadow); }
+      .stack-row{ display:grid; grid-template-columns:200px 150px 1fr; gap:16px; padding:18px 24px; border-bottom:1px solid var(--line); align-items:baseline; }
+      .stack-row:last-child{ border-bottom:none; }
+      .stack-row .name{ font-weight:700; font-size:1rem; }
+      .stack-row .kind{ font-family:var(--font-mono); font-size:.76rem; color:var(--faint); }
+      .stack-row p{ margin:0; color:var(--muted); font-size:.93rem; }
+
+      /* ---------- viva ---------- */
+      .viva-list{ display:flex; flex-direction:column; gap:10px; }
+      details.viva{ background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); overflow:hidden; }
+      details.viva summary{ cursor:pointer; padding:18px 22px; font-weight:700; font-size:1rem; list-style:none; display:flex; gap:12px; align-items:center; min-height:52px; }
+      details.viva summary::-webkit-details-marker{ display:none; }
+      details.viva summary .qnum{ font-family:var(--font-mono); font-size:.74rem; font-weight:700; color:var(--teal); border:1px solid var(--teal); border-radius:7px; padding:3px 8px; flex:0 0 auto; }
+      details.viva summary .chev{ margin-left:auto; color:var(--faint); transition:transform .2s ease; flex:0 0 auto; }
+      details.viva[open ] summary .chev{ transform:rotate(180deg); }
+      details.viva .viva-body{ padding:0 22px 20px 22px; color:var(--muted); font-size:.96rem; }
+      details.viva .viva-body p{ margin:0 0 10px; }
+      details.viva .viva-body p:last-child{ margin-bottom:0; }
+      details.viva .viva-body b{ color:var(--ink); }
+      details.viva .say{ background:var(--surface-3); border-radius:10px; padding:13px 16px; font-size:.93rem; }
+      details.viva .say .lbl{ font-family:var(--font-mono); font-size:.7rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--teal); display:block; margin-bottom:5px; }
+
+      footer{ margin-top:64px; border-top:1px solid var(--line); padding:30px 0 40px; }
+      footer .wrap{ display:flex; flex-wrap:wrap; gap:14px; align-items:center; justify-content:space-between; }
+      footer p{ margin:0; color:var(--muted); font-size:.9rem; }
+      footer .repo{ font-family:var(--font-mono); font-size:.85rem; font-weight:700; text-decoration:none; border:1px solid var(--line-strong); background:var(--surface); color:var(--ink); border-radius:10px; padding:10px 16px; display:inline-flex; min-height:44px; align-items:center; }
+      footer .repo:hover{ border-color:var(--ink); }
+
+      @media (max-width: 900px){
+        .hero-grid{ grid-template-columns:1fr; }
+        .does-grid{ grid-template-columns:1fr; }
+        .agent-layout{ grid-template-columns:1fr; }
+        .agent-detail{ position:static; }
+        .demo-grid{ grid-template-columns:1fr; }
+        .docs-pane{ border-right:none; border-bottom:1px solid var(--line); }
+        .rag-steps{ grid-template-columns:1fr 1fr; }
+        .graph-flow{ flex-direction:column; gap:0; }
+        .g-arrow{ flex:0 0 24px; transform:rotate(90deg); }
+        .stack-row{ grid-template-columns:1fr; gap:4px; }
+      }
+      @media (max-width: 560px){
+        .rag-steps{ grid-template-columns:1fr; }
+        .ask-row{ flex-direction:column; }
+        .ask-row .btn{ width:100%; justify-content:center; }
+        .io-row{ grid-template-columns:78px 1fr; }
+        .state-box pre{ white-space:pre-wrap; word-break:break-word; }
+        section{ padding-top:40px; }
+        .hero{ padding-top:36px; }
+      }
+
+      /* ================= PREMIUM LAYER ================= */
+      /* ---------- hero: dark network stage ---------- */
+      .hero{ position:relative; overflow:hidden; background:#060d13; background-image:radial-gradient(720px 340px at 85% -60px, rgba(53,192,157,.16), transparent 60%), radial-gradient(560px 300px at 8% 110%, rgba(29,95,168,.15), transparent 60%), linear-gradient(180deg, #08131b 0%, #060d13 100%); color:#e8f1f6; padding:64px 0 46px; border-bottom:1px solid #1c2f3d; }
+      .hero-net{ position:absolute; inset:0; pointer-events:none; opacity:.5; }
+      .hero-net svg{ width:100%; height:100%; display:block; }
+      .hero .wrap{ position:relative; z-index:1; }
+      .hero h1{ color:#f4f9fb; font-weight:700; font-size:clamp(2.5rem, 5.8vw, 4rem); letter-spacing:-.015em; }
+      .hero h1 em{ font-style:italic; background:linear-gradient(92deg, #35c09d 10%, #6cabec 90%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; color:transparent; }
+      .hero .lede{ color:#a9bfcc; }
+      .hero .lede strong{ color:#ffffff; }
+      .hero .byline{ color:#7e97a6; }
+      .hero .byline b{ color:#e8f1f6; }
+      .hero .demo-label{ background:#e8f1f6; color:#0a141c; }
+      .hero .btn-ghost{ background:rgba(255,255,255,.04); color:#e8f1f6; border-color:#3d5566; }
+      .hero .btn-ghost:hover{ border-color:#e8f1f6; }
+      .hero .stack-pills li{ background:rgba(255,255,255,.05); border-color:#2c4353; color:#e8f1f6; }
+      .hero .stack-pills li span{ color:#7e97a6; }
+      .hero-panel{ background:rgba(9,20,29,.88); border:1px solid #223645; backdrop-filter:blur(8px); box-shadow:0 24px 60px -18px rgba(0,0,0,.55); }
+      .hp-net{ width:100%; height:auto; display:block; margin:2px 0 4px; }
+      .hp-net text{ font-family:var(--font-mono); }
+      .hp-net-cap{ margin:0 0 16px; padding-bottom:14px; border-bottom:1px dashed #2a3f4d; font-family:var(--font-mono); font-size:.76rem; color:var(--code-dim); line-height:1.55; }
+      .hp-net-cap b{ color:var(--code-ink); }
+      .hero-stats{ display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; margin-top:38px; }
+      .hstat{ background:rgba(255,255,255,.04); border:1px solid #223645; border-radius:14px; padding:16px 18px; }
+      .hstat b{ display:block; font-family:var(--font-display); font-size:1.9rem; line-height:1; color:#fff; font-weight:700; }
+      .hstat span{ display:block; margin-top:7px; font-family:var(--font-mono); font-size:.7rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#7e97a6; }
+      @media (prefers-reduced-motion: no-preference){
+        .net-ring{ animation:dashDrift 22s linear infinite; }
+        .net-spoke{ stroke-dasharray:3 4; animation:dashDrift 16s linear infinite; }
+        .net-packet{ opacity:0; animation:packetMove 3.2s linear infinite; }
+        .net-packet.p2{ animation-delay:1.6s; }
+        .net-halo{ transform-box:fill-box; transform-origin:center; animation:haloPulse 3.4s ease-in-out infinite; }
+        @keyframes dashDrift{ to{ stroke-dashoffset:-160; } }
+        @keyframes packetMove{ 0%{ offset-distance:0%; opacity:0; } 14%{ opacity:1; } 86%{ opacity:1; } 100%{ offset-distance:100%; opacity:0; } }
+        @keyframes haloPulse{ 0%,100%{ transform:scale(1); opacity:.5; } 50%{ transform:scale(1.35); opacity:.12; } }
+      }
+
+      /* ---------- architecture graph: START / END + state passing ---------- */
+      .graph-flow{ position:relative; }
+      .graph-flow::before{ content:""; position:absolute; left:3%; right:3%; top:27px; height:2px; border-radius:2px; background:linear-gradient(90deg, var(--teal), var(--blue), var(--violet), var(--orange), var(--rose), var(--amber)); opacity:.35; }
+      .g-node{ position:relative; z-index:1; }
+      .g-node button{ box-shadow:0 2px 8px rgba(14,26,35,.06); transition:border-color .15s ease, box-shadow .2s ease, transform .2s ease; }
+      .g-node button:hover{ transform:translateY(-2px); }
+      .g-node button[aria-pressed="true"]{ border-color:var(--ac, var(--ink)); outline:2px solid var(--ac, var(--ink)); box-shadow:0 10px 22px -8px color-mix(in srgb, var(--ac, #666666) 55%, transparent); }
+      .g-arrow{ flex:0 0 48px; flex-direction:column; gap:0; position:relative; z-index:1; }
+      .g-arrow .arr{ font-size:1.05rem; line-height:1.1; }
+      .g-arrow .st{ font-family:var(--font-mono); font-size:.57rem; font-weight:700; letter-spacing:.02em; color:var(--teal); white-space:nowrap; }
+      .g-term-inner{ height:100%; border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:12px 6px; text-align:center; }
+      .g-term-inner .g-name{ font-family:var(--font-mono); font-weight:800; letter-spacing:.09em; font-size:.8rem; }
+      .g-term-inner .g-sub{ font-size:.68rem; line-height:1.3; opacity:.78; }
+      .g-term-start .g-term-inner{ background:var(--teal); color:var(--teal-ink); }
+      .g-term-end .g-term-inner{ background:var(--ink); color:var(--bg); }
+      .g-term-dot{ width:9px; height:9px; border-radius:50%; background:currentColor; opacity:.85; }
+
+      /* ---------- agent cards ---------- */
+      .agent-btn{ position:relative; overflow:hidden; transition:border-color .15s ease, box-shadow .2s ease, transform .2s ease; }
+      .agent-btn::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--ac, transparent); opacity:0; transition:opacity .15s ease; }
+      .agent-btn:hover{ transform:translateY(-1px); }
+      .agent-btn:hover::before, .agent-btn[aria-pressed="true"]::before{ opacity:1; }
+      .agent-btn[aria-pressed="true"]{ border-color:var(--ac, var(--ink)); outline:2px solid var(--ac, var(--ink)); box-shadow:0 12px 26px -10px color-mix(in srgb, var(--ac, #666666) 50%, transparent); }
+      .agent-badge{ box-shadow:inset 0 0 0 1px color-mix(in srgb, currentColor 25%, transparent); }
+
+      /* ---------- console dashboard + live trace ---------- */
+      .demo-shell{ border-color:var(--line-strong); box-shadow:0 2px 4px rgba(14,26,35,.06), 0 28px 54px -26px rgba(14,26,35,.28); }
+      .demo-head{ background:linear-gradient(120deg, var(--surface-3), transparent 65%); border-bottom:1px solid var(--line); padding:20px 26px 16px; }
+      .console-bar span{ background:rgba(255,255,255,.03); }
+      .console-bar b{ font-size:.84rem; }
+      .trace.show::before{ content:"● LIVE PIPELINE TRACE — AGENTS RUN IN GRAPH ORDER"; display:block; font-family:var(--font-mono); font-size:.68rem; font-weight:800; letter-spacing:.08em; color:var(--teal); margin-bottom:18px; }
+      .trace-step.done .trace-line{ background:var(--teal); opacity:.45; }
+      .trace-step.in .trace-dot{ box-shadow:0 0 0 5px color-mix(in srgb, currentColor 16%, transparent); }
+      .answer-box{ box-shadow:0 14px 30px -16px rgba(14,26,35,.25); }
+      @media (prefers-reduced-motion: no-preference){
+        .trace-step.in .trace-dot{ animation:dotPop .35s ease; }
+        @keyframes dotPop{ 0%{ transform:scale(.8); } 55%{ transform:scale(1.16); } 100%{ transform:scale(1); } }
+        .trace.show::before{ animation:livePulse 1.8s ease-in-out infinite; }
+        @keyframes livePulse{ 0%,100%{ opacity:1; } 50%{ opacity:.45; } }
+      }
+      @media (max-width: 900px){
+        .hero-stats{ grid-template-columns:1fr 1fr; }
+        .graph-flow::before{ display:none; }
+        .g-arrow{ flex:0 0 auto; flex-direction:row; gap:7px; padding:3px 0; transform:none; }
+        .g-arrow .arr{ transform:rotate(90deg); }
+      }
+      @media (max-width: 560px){
+        .hero{ padding:44px 0 38px; }
+        .hstat b{ font-size:1.55rem; }
+      }
+
+      /* ================= PREMIUM V2 — BIGGER & BOLDER ================= */
+      .wrap{ max-width:1280px; padding:0 24px; }
+      section{ padding:88px 0 12px; }
+      .sec-head{ max-width:52em; margin-bottom:36px; }
+      .sec-head h2{ font-size:clamp(2.1rem, 4.6vw, 3.1rem); line-height:1.08; letter-spacing:-.015em; }
+      .sec-head p{ font-size:1.13rem; line-height:1.65; }
+      .sec-num{ font-size:.92rem; letter-spacing:.04em; }
+      .btn{ min-height:52px; padding:13px 24px; border-radius:14px; font-size:1rem; }
+      .btn-demo{ background:linear-gradient(92deg, #35c09d, #1d8fae); color:#04140f; box-shadow:0 14px 30px -10px rgba(53,192,157,.55); }
+      .btn-demo:hover{ filter:brightness(1.1); }
+
+      /* hero — much larger stage */
+      .hero{ padding:96px 0 72px; }
+      .hero-grid{ grid-template-columns:1.02fr .98fr; gap:52px; align-items:center; }
+      .hero h1{ font-size:clamp(3rem, 6.6vw, 5.1rem); line-height:1.02; }
+      .hero .lede{ font-size:1.28rem; line-height:1.62; }
+      .hero .byline{ font-size:.92rem; }
+      .stack-pills li{ font-size:.9rem; padding:9px 15px; }
+      .hero-panel{ padding:30px; border-radius:22px; }
+      .hp-step p{ font-size:.95rem; }
+      .hp-dot{ width:32px; height:32px; font-size:.82rem; }
+      .hp-line{ margin-left:15px; }
+      .hero-stats{ gap:16px; margin-top:48px; }
+      .hstat{ padding:22px 22px; border-radius:18px; }
+      .hstat b{ font-size:2.6rem; }
+      .hstat span{ font-size:.78rem; }
+      @media (prefers-reduced-motion: no-preference){
+        .hero-panel{ animation:panelFloat 7s ease-in-out infinite; }
+        @keyframes panelFloat{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-7px); } }
+      }
+
+      /* what-it-does cards — bigger */
+      .does-grid{ gap:20px; }
+      .does-item{ padding:30px; border-radius:20px; }
+      .does-item .n{ width:38px; height:38px; font-size:.95rem; margin-bottom:18px; }
+      .does-item h3{ font-size:1.25rem; }
+      .does-item p{ font-size:1.02rem; line-height:1.65; }
+      .plain-note{ padding:22px 26px; font-size:1.05rem; border-radius:16px; }
+
+      /* agent cards — big, colourful, icon-led, 3-up grid */
+      .agent-layout{ display:block; }
+      .agent-list{ display:grid; grid-template-columns:repeat(3, 1fr); gap:18px; }
+      .agent-btn{ flex-direction:column; gap:16px; padding:28px; border-radius:20px; border-width:1.5px; }
+      .agent-btn::before{ width:100%; height:6px; bottom:auto; right:0; }
+      .agent-badge{ width:64px; height:64px; border-radius:18px; }
+      .agent-badge svg{ width:32px; height:32px; display:block; }
+      .agent-btn h3{ font-size:1.3rem; }
+      .agent-btn h3 .order{ display:block; margin-top:3px; font-size:.78rem; }
+      .agent-btn p{ font-size:1rem; line-height:1.6; }
+      .agent-detail{ position:static; margin-top:22px; padding:36px; border-radius:22px; border-width:1.5px; }
+      .agent-detail h3{ font-size:2rem; }
+      .agent-detail .role{ font-size:1.1rem; }
+      .agent-detail .agent-badge{ width:72px; height:72px; border-radius:20px; }
+      .agent-detail .agent-badge svg{ width:36px; height:36px; }
+      .io-row{ font-size:1.02rem; padding:16px 0; grid-template-columns:120px 1fr; }
+      .agent-detail .simple{ font-size:1.02rem; padding:18px 20px; border-radius:14px; }
+
+      /* architecture flow — large and easy to follow */
+      .graph-shell{ padding:38px 30px 28px; border-radius:22px; }
+      .graph-flow::before{ top:44px; height:3px; opacity:.5; }
+      .g-node button{ padding:22px 10px 18px; border-radius:18px; gap:9px; border-width:2px; }
+      .g-node .g-badge{ width:52px; height:52px; border-radius:15px; }
+      .g-node .g-badge svg{ width:27px; height:27px; display:block; }
+      .g-node .g-name{ font-size:1.04rem; }
+      .g-node .g-sub{ font-size:.8rem; }
+      .g-arrow{ flex:0 0 52px; }
+      .g-arrow .arr{ font-size:1.5rem; }
+      .g-arrow .st{ font-size:.64rem; }
+      .g-term-inner{ border-radius:18px; padding:20px 8px; gap:8px; }
+      .g-term-inner .g-name{ font-size:.98rem; }
+      .g-term-inner .g-sub{ font-size:.76rem; }
+      .g-term-dot{ width:12px; height:12px; }
+      .g-loop{ font-size:1.02rem; padding:18px 22px; border-radius:16px; margin-top:26px; }
+      .state-box{ padding:24px 26px; border-radius:16px; }
+      .state-box pre{ font-size:.92rem; }
+      .state-caption{ font-size:.98rem; }
+
+      /* one-tap demo spotlight */
+      .demo-spot{ display:flex; flex-wrap:wrap; gap:22px; align-items:center; justify-content:space-between; background:linear-gradient(120deg, #0a2e26, #0c2438 70%); color:#eafaf3; border-radius:22px; padding:30px 34px; margin-bottom:26px; box-shadow:0 26px 50px -22px rgba(10,46,38,.55); }
+      .demo-spot h3{ margin:0 0 6px; font-size:1.55rem; color:#fff; }
+      .demo-spot p{ margin:0; color:#b9d9cd; font-size:1.02rem; max-width:38em; line-height:1.6; }
+      .demo-spot p b{ color:#fff; }
+      .btn-demo-big{ flex:0 0 auto; background:#35c09d; color:#04140f; font-size:1.1rem; padding:18px 28px; min-height:60px; border-radius:16px; box-shadow:0 16px 32px -10px rgba(53,192,157,.6); }
+      .btn-demo-big:hover{ filter:brightness(1.1); }
+
+      /* console — roomier */
+      .demo-shell{ border-radius:24px; }
+      .demo-head{ padding:26px 32px 20px; }
+      .demo-head h3{ font-size:1.3rem; }
+      .docs-pane{ padding:26px 26px 32px; }
+      .run-pane{ padding:26px 32px 32px; }
+      .chunk{ font-size:.92rem; padding:13px 15px; border-radius:12px; }
+      .preset{ font-size:.95rem; padding:11px 18px; min-height:46px; border-radius:999px; }
+      .ask-row input{ font-size:1.05rem; min-height:56px; border-radius:14px; }
+      .ask-row .btn{ min-height:56px; }
+      .trace-body h5{ font-size:1.08rem; }
+      .trace-body p{ font-size:1rem; }
+      .trace-dot{ width:42px; height:42px; font-size:.82rem; }
+      .answer-box{ padding:26px 28px; border-radius:18px; }
+      .answer-box .ans{ font-size:1.18rem; }
+      .upload-panel{ padding:28px 32px 30px; }
+      .upload-top h4{ font-size:1.2rem; }
+      .upload-note{ font-size:1rem; }
+
+      /* RAG + stack — bigger type */
+      .rag-steps{ gap:18px; }
+      .rag-step{ padding:28px; border-radius:20px; }
+      .rag-step h3{ font-size:1.2rem; }
+      .rag-step p{ font-size:1rem; }
+      .stack-row{ padding:24px 30px; }
+      .stack-row .name{ font-size:1.15rem; }
+      .stack-row p{ font-size:1.02rem; }
+      details.viva summary{ padding:22px 26px; font-size:1.08rem; }
+      details.viva .viva-body{ font-size:1.03rem; padding:0 26px 24px; }
+
+      @media (max-width: 1080px){
+        .graph-flow{ flex-wrap:wrap; row-gap:14px; }
+        .g-node{ flex:1 1 21%; }
+        .g-arrow{ flex:0 0 34px; }
+        .graph-flow::before{ display:none; }
+      }
+      @media (max-width: 900px){
+        section{ padding:64px 0 8px; }
+        .agent-list{ grid-template-columns:1fr 1fr; }
+        .hero{ padding:64px 0 52px; }
+        .hero-grid{ grid-template-columns:1fr; }
+        .demo-spot{ padding:26px; }
+        .btn-demo-big{ width:100%; justify-content:center; }
+      }
+      @media (max-width: 560px){
+        .agent-list{ grid-template-columns:1fr; }
+        .agent-detail{ padding:26px 22px; }
+        .graph-shell{ padding:26px 18px 20px; }
+        .demo-spot h3{ font-size:1.3rem; }
+        .hstat b{ font-size:2rem; }
+      }
+
+      /* ================= DEMO FUN — STAGE, PRESET CARDS, CHUNK EXPLORER ================= */
+      /* live agent stage */
+      .stage{ display:flex; margin:8px 0 12px; }
+      .stage-node{ flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; gap:5px; text-align:center; position:relative; padding:0 2px; }
+      .stage-node::before{ content:""; position:absolute; top:26px; left:-50%; width:100%; height:3px; border-radius:3px; background:var(--line); }
+      .stage-node:first-child::before{ display:none; }
+      .stage-node.done::before, .stage-node.active::before{ background:var(--teal); opacity:.55; }
+      .stage-orb{ position:relative; z-index:1; width:54px; height:54px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:2.5px solid var(--line-strong); background:var(--surface-2); color:var(--faint); font-weight:800; font-size:1.05rem; transition:transform .3s ease, box-shadow .3s ease, background .3s ease; }
+      .stage-orb svg{ width:26px; height:26px; display:block; }
+      .stage-node.active .stage-orb{ background:var(--surface); color:var(--ink); border-color:var(--ink); transform:scale(1.14); box-shadow:0 0 0 7px color-mix(in srgb, var(--teal) 22%, transparent); }
+      .stage-node.done .stage-orb{ background:var(--teal); border-color:var(--teal); color:#fff; }
+      .stage-node.fail .stage-orb{ background:var(--danger); border-color:var(--danger); color:#fff; }
+      .stage-node.skip .stage-orb{ opacity:.45; }
+      .stage-name{ font-size:.8rem; font-weight:700; line-height:1.2; }
+      .stage-state{ font-family:var(--font-mono); font-size:.62rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--faint); }
+      .stage-node.active .stage-state{ color:var(--teal); }
+      .stage-node.done .stage-state{ color:var(--teal); }
+      .stage-node.fail .stage-state{ color:var(--danger); }
+      @media (prefers-reduced-motion: no-preference){
+        .stage-node.active .stage-orb{ animation:stagePulse 1s ease-in-out infinite; }
+        @keyframes stagePulse{ 0%,100%{ box-shadow:0 0 0 5px color-mix(in srgb, var(--teal) 20%, transparent); } 50%{ box-shadow:0 0 0 11px color-mix(in srgb, var(--teal) 8%, transparent); } }
+      }
+      .run-progress{ height:9px; background:var(--surface-2); border-radius:99px; overflow:hidden; margin:2px 0 10px; }
+      .run-progress i{ display:block; height:100%; width:0; background:linear-gradient(90deg, var(--teal), var(--blue), var(--violet), var(--orange)); border-radius:99px; transition:width .5s ease; }
+      .live-status{ font-size:.95rem; color:var(--muted); margin:0 0 16px; min-height:1.5em; }
+      .live-status b{ color:var(--ink); }
+
+      /* preset cards */
+      .preset-row{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px; }
+      .preset-card{ display:flex; gap:13px; align-items:flex-start; text-align:left; width:100%; background:var(--surface); border:1.5px solid var(--line-strong); border-radius:16px; padding:15px 16px; cursor:pointer; font-family:var(--font-body); color:var(--ink); transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+      .preset-card:hover{ transform:translateY(-2px); border-color:var(--pc, var(--ink)); box-shadow:0 12px 24px -12px color-mix(in srgb, var(--pc, #666666) 55%, transparent); }
+      .preset-card.running{ border-color:var(--pc, var(--ink)); box-shadow:0 0 0 3px color-mix(in srgb, var(--pc, #666666) 25%, transparent); }
+      .preset-card.warn{ border-style:dashed; }
+      .pc-ic{ flex:0 0 auto; width:44px; height:44px; border-radius:13px; display:flex; align-items:center; justify-content:center; background:color-mix(in srgb, var(--pc, #888888) 15%, transparent); color:var(--pc, var(--ink)); }
+      .pc-ic svg{ width:23px; height:23px; display:block; }
+      .pc-q{ display:block; font-weight:700; font-size:.96rem; line-height:1.35; }
+      .pc-tag{ display:block; margin-top:4px; font-family:var(--font-mono); font-size:.68rem; font-weight:700; letter-spacing:.02em; color:var(--pc, var(--muted)); }
+      .p-teal{ --pc:var(--teal); } .p-rose{ --pc:var(--rose); } .p-blue{ --pc:var(--blue); } .p-amber{ --pc:var(--amber); } .p-violet{ --pc:var(--violet); } .p-warn{ --pc:var(--danger); }
+
+      /* clickable chunks + explorer */
+      .chunk{ cursor:pointer; transition:border-color .2s ease, background .2s ease, transform .15s ease; }
+      .chunk:hover{ border-color:var(--line-strong); transform:translateX(3px); }
+      .chunk:focus-visible{ outline:2px solid var(--violet); outline-offset:1px; }
+      .chunk.selected{ outline:2px solid var(--violet); outline-offset:1px; border-color:var(--violet); }
+      .chunk-detail{ margin-top:16px; border:1.5px dashed var(--line-strong); border-radius:14px; padding:15px 17px; font-size:.9rem; color:var(--muted); background:var(--surface); line-height:1.6; }
+      .chunk-detail > b{ color:var(--ink); display:block; margin-bottom:4px; font-size:.95rem; }
+      .chunk-detail span{ display:block; margin-top:5px; }
+      .chunk-detail .cd-fact b{ color:var(--ink); display:inline; font-size:.9rem; }
+      .cd-badge{ display:inline-block !important; margin:2px 0 2px 8px; font-family:var(--font-mono); font-size:.66rem; font-weight:800; letter-spacing:.04em; text-transform:uppercase; background:var(--teal-soft); color:var(--teal); border:1px solid var(--teal); border-radius:999px; padding:3px 9px; vertical-align:middle; }
+      button.found-chip{ cursor:pointer; font-family:var(--font-mono); }
+      button.found-chip:hover{ filter:brightness(1.07); text-decoration:underline; }
+      @media (max-width: 560px){
+        .preset-row{ grid-template-columns:1fr; }
+        .stage-orb{ width:42px; height:42px; }
+        .stage-orb svg{ width:20px; height:20px; }
+        .stage-node::before{ top:20px; }
+        .stage-name{ font-size:.66rem; }
+        .stage-state{ display:none; }
+      }
+
+      /* ================= 2026 US SAAS — GLASS, BENTO, VIOLET CONSTELLATION ================= */
+      body{ background-image:radial-gradient(920px 520px at 88% -60px, color-mix(in srgb, var(--violet) 13%, transparent), transparent 65%), radial-gradient(780px 480px at -12% 36%, color-mix(in srgb, var(--teal) 9%, transparent), transparent 65%); background-attachment:fixed; }
+      .hero h1, .sec-head h2, .agent-detail h3{ font-family:var(--font-body); font-weight:800; letter-spacing:-.032em; }
+      .sec-num{ background:linear-gradient(90deg, var(--violet), var(--teal)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; color:transparent; font-size:1rem; letter-spacing:.02em; }
+      .btn{ border-radius:999px; }
+      .topnav{ background:color-mix(in srgb, var(--bg) 70%, transparent); backdrop-filter:blur(18px) saturate(1.6); -webkit-backdrop-filter:blur(18px) saturate(1.6); }
+      .topnav a.cta{ background:linear-gradient(92deg, #7c3aed, #a855f7); color:#fff; }
+      /* glass cards with soft SaaS shadows */
+      .does-item, .rag-step, .agent-btn, .agent-detail, details.viva, .graph-shell, .demo-shell, .stack-table, .upload-box{ background:color-mix(in srgb, var(--surface) 82%, transparent); backdrop-filter:blur(16px) saturate(1.4); -webkit-backdrop-filter:blur(16px) saturate(1.4); border-color:color-mix(in srgb, var(--ink) 10%, transparent); border-radius:24px; box-shadow:0 1px 2px rgba(24,16,64,.05), 0 28px 48px -26px rgba(24,16,64,.25); }
+      .does-item, .rag-step{ transition:transform .25s ease, box-shadow .25s ease; }
+      @media (prefers-reduced-motion: no-preference){
+        .does-item:hover, .rag-step:hover{ transform:translateY(-4px); box-shadow:0 2px 3px rgba(24,16,64,.05), 0 34px 54px -24px rgba(24,16,64,.3); }
+        .rv{ opacity:0; transform:translateY(16px); }
+        .rv.rv-in{ opacity:1; transform:none; transition:opacity .6s ease, transform .6s ease; }
+      }
+      /* bento grids */
+      .does-grid{ grid-template-columns:repeat(4, 1fr); }
+      .does-item:nth-child(1){ grid-column:span 2; } .does-item:nth-child(2){ grid-column:span 2; } .does-item:nth-child(3){ grid-column:span 4; }
+      .does-item:nth-child(3) p{ max-width:58em; }
+      .rag-steps{ grid-template-columns:repeat(4, 1fr); }
+      .rag-step:nth-child(1){ grid-column:span 2; } .rag-step:nth-child(2){ grid-column:span 2; } .rag-step:nth-child(3){ grid-column:span 1; } .rag-step:nth-child(4){ grid-column:span 3; }
+      @media (max-width: 900px){
+        .does-grid, .rag-steps{ grid-template-columns:1fr; }
+        .does-item, .rag-step{ grid-column:auto !important; }
+      }
+
+      /* ---------- HERO: violet / indigo constellation — this project's own identity ---------- */
+      .hero{ background:#14092e; background-image:radial-gradient(840px 430px at 82% -40px, rgba(168,85,247,.40), transparent 62%), radial-gradient(660px 400px at 6% 108%, rgba(99,102,241,.38), transparent 60%), radial-gradient(430px 260px at 55% 122%, rgba(56,189,248,.17), transparent 60%), linear-gradient(168deg, #231153 0%, #180a38 52%, #100726 100%); border-bottom:1px solid #37246b; color:#efeaff; padding:104px 0 78px; }
+      .hero-grid{ display:block; text-align:center; }
+      .hero h1{ max-width:17.5em; margin-inline:auto; color:#f7f3ff; font-size:clamp(3.1rem, 7vw, 5.4rem); }
+      .hero h1 em{ background:linear-gradient(92deg, #c4b5fd 5%, #a78bfa 45%, #7dd3fc 100%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; color:transparent; }
+      .hero .lede{ margin-inline:auto; max-width:43em; color:#c9bdf2; }
+      .hero .lede strong{ color:#ffffff; }
+      .hero .byline{ color:#a794e0; } .hero .byline b{ color:#f7f3ff; }
+      .hero-actions{ justify-content:center; }
+      .stack-pills{ justify-content:center; }
+      .hero .demo-label{ background:#efeaff; color:#22104d; }
+      .hero .demo-label i{ background:#7c3aed; }
+      .hero .btn-primary{ background:linear-gradient(92deg, #7c3aed, #a855f7); color:#ffffff; box-shadow:0 16px 34px -12px rgba(168,85,247,.65); }
+      .hero .btn-demo{ background:linear-gradient(92deg, #f0abfc, #a78bfa); color:#2a1052; box-shadow:0 16px 34px -12px rgba(240,171,252,.5); }
+      .hero .btn-ghost{ background:rgba(255,255,255,.06); color:#efeaff; border-color:#5b439e; }
+      .hero .btn-ghost:hover{ border-color:#efeaff; }
+      .hero .stack-pills li{ background:rgba(255,255,255,.06); border-color:#4c348a; color:#efeaff; }
+      .hero .stack-pills li span{ color:#a794e0; }
+      /* wide mission-control panel under the headline */
+      .hero-panel{ margin-top:54px; text-align:left; background:rgba(22,10,50,.74); border:1px solid #4c348a; backdrop-filter:blur(18px) saturate(1.5); -webkit-backdrop-filter:blur(18px) saturate(1.5); box-shadow:0 36px 84px -30px rgba(0,0,0,.72), inset 0 1px 0 rgba(255,255,255,.09); border-radius:28px; padding:38px; animation:none; }
+      .hp-net{ max-width:620px; margin:0 auto; }
+      .hp-net circle{ filter:drop-shadow(0 0 5px rgba(167,139,250,.5)); }
+      .hp-net-cap{ text-align:center; max-width:46em; margin:0 auto 20px; border-bottom:1px dashed #4c348a; }
+      .hero-panel .hp-title{ text-align:center; color:#a794e0; }
+      .hp-flow{ display:grid; grid-template-columns:repeat(3, 1fr); gap:14px 22px; }
+      .hp-line{ display:none; }
+      .hp-step{ background:rgba(255,255,255,.045); border:1px solid #37246b; border-radius:14px; padding:13px 15px; align-items:center; }
+      .hp-note{ text-align:center; border-top:1px dashed #4c348a; }
+      .hero-stats .hstat{ background:rgba(255,255,255,.05); border-color:#4c348a; }
+      .hstat span{ color:#a794e0; }
+      /* glowing, twinkling constellation + extra travelling packets */
+      .hero-net{ opacity:.9; }
+      .hero-net circle{ filter:drop-shadow(0 0 6px rgba(167,139,250,.9)); }
+      .net-packet.p3{ animation-delay:.8s; } .net-packet.p4{ animation-delay:2.3s; } .net-packet.p5{ animation-delay:1.5s; }
+      @media (prefers-reduced-motion: no-preference){
+        .hero-net g:last-of-type circle{ animation:twinkle 3.8s ease-in-out infinite alternate; }
+        .hero-net g:last-of-type circle:nth-child(3n){ animation-delay:1.1s; }
+        .hero-net g:last-of-type circle:nth-child(4n){ animation-delay:2s; }
+        .hero-net g:last-of-type circle:nth-child(5n){ animation-delay:.5s; }
+        @keyframes twinkle{ from{ opacity:.4; } to{ opacity:1; } }
+      }
+      /* demo spotlight + stage take the violet identity too */
+      .demo-spot{ background:linear-gradient(120deg, #2b1663, #170a36 72%); box-shadow:0 26px 50px -22px rgba(43,22,99,.6); }
+      .demo-spot p{ color:#c9bdf2; }
+      .btn-demo-big{ background:linear-gradient(92deg, #a78bfa, #f0abfc); color:#2a1052; box-shadow:0 16px 32px -10px rgba(167,139,250,.55); }
+      .stage-node.done .stage-orb{ background:var(--ac, var(--teal)); border-color:transparent; color:#ffffff; }
+      .stage-node.active .stage-orb{ border-color:var(--ac, var(--ink)); color:var(--ac, var(--ink)); box-shadow:0 0 0 7px color-mix(in srgb, var(--ac, #888888) 20%, transparent); }
+      .stage-node.done .stage-state{ color:var(--ac, var(--teal)); }
+      @media (max-width: 900px){ .hero{ padding:74px 0 58px; } .hp-flow{ grid-template-columns:1fr 1fr; } }
+      @media (max-width: 560px){ .hp-flow{ grid-template-columns:1fr; } .hero-panel{ padding:26px 20px; } }
+    </style>
+  </head>
+  <body>
+
+    <nav class="topnav" aria-label="Page sections">
+      <div class="wrap">
+        <a href="#overview">Overview</a>
+        <a href="#agents">The 6 Agents</a>
+        <a href="#workflow">Architecture</a>
+        <a href="#demo">System Console</a>
+        <a href="#code">Real Code</a>
+        <a href="#rag">How RAG Works</a>
+        <a href="#stack">Tech Stack</a>
+        <a href="#viva">Viva Prep</a>
+        <a class="cta" href="https://github.com/piyushprakash0003/langraph" target="_blank" rel="noopener">GitHub Repo</a>
+      </div>
+    </nav>
+
+    <!-- ================= HERO ================= -->
+    <header class="hero">
+      <div class="hero-net" aria-hidden="true">
+        <svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" focusable="false">
+          <g stroke="#2b4a5c" stroke-width="1">
+            <line x1="60" y1="70" x2="180" y2="40"/><line x1="180" y1="40" x2="320" y2="90"/><line x1="320" y1="90" x2="470" y2="50"/><line x1="470" y1="50" x2="620" y2="110"/><line x1="620" y1="110" x2="730" y2="60"/>
+            <line x1="60" y1="70" x2="90" y2="220"/><line x1="320" y1="90" x2="260" y2="190"/><line x1="470" y1="50" x2="430" y2="230"/><line x1="620" y1="110" x2="600" y2="250"/><line x1="730" y1="60" x2="740" y2="210"/>
+            <line x1="90" y1="220" x2="260" y2="190"/><line x1="260" y1="190" x2="430" y2="230"/><line x1="430" y1="230" x2="600" y2="250"/><line x1="600" y1="250" x2="740" y2="210"/>
+            <line x1="90" y1="220" x2="180" y2="330"/><line x1="430" y1="230" x2="380" y2="350"/><line x1="600" y1="250" x2="560" y2="370"/><line x1="740" y1="210" x2="720" y2="340"/>
+            <line x1="180" y1="330" x2="380" y2="350"/><line x1="380" y1="350" x2="560" y2="370"/><line x1="560" y1="370" x2="720" y2="340"/>
+            <line x1="40" y1="380" x2="180" y2="330"/><line x1="300" y1="440" x2="380" y2="350"/><line x1="520" y1="450" x2="560" y2="370"/><line x1="700" y1="430" x2="720" y2="340"/>
+          </g>
+          <g>
+            <circle cx="60" cy="70" r="3.5" fill="#35c09d"/><circle cx="180" cy="40" r="2.5" fill="#6cabec"/><circle cx="320" cy="90" r="4" fill="#a79bf0"/><circle cx="470" cy="50" r="2.5" fill="#35c09d"/><circle cx="620" cy="110" r="3.5" fill="#ff8552"/><circle cx="730" cy="60" r="2.5" fill="#6cabec"/>
+            <circle cx="90" cy="220" r="2.5" fill="#6cabec"/><circle cx="260" cy="190" r="3.5" fill="#35c09d"/><circle cx="430" cy="230" r="2.5" fill="#ef7dab"/><circle cx="600" cy="250" r="4" fill="#a79bf0"/><circle cx="740" cy="210" r="2.5" fill="#e3b94e"/>
+            <circle cx="180" cy="330" r="3" fill="#ff8552"/><circle cx="380" cy="350" r="2.5" fill="#35c09d"/><circle cx="560" cy="370" r="3.5" fill="#6cabec"/><circle cx="720" cy="340" r="2.5" fill="#a79bf0"/>
+            <circle cx="40" cy="380" r="2.5" fill="#6cabec"/><circle cx="300" cy="440" r="3" fill="#35c09d"/><circle cx="520" cy="450" r="2.5" fill="#ef7dab"/><circle cx="700" cy="430" r="3" fill="#e3b94e"/>
+            <circle cx="320" cy="90" r="9" fill="none" stroke="#a79bf0" stroke-width="1" opacity=".55"/><circle cx="600" cy="250" r="10" fill="none" stroke="#a79bf0" stroke-width="1" opacity=".45"/><circle cx="260" cy="190" r="8" fill="none" stroke="#35c09d" stroke-width="1" opacity=".5"/>
+          </g>
+        </svg>
+      </div>
+      <div class="wrap hero-grid">
+        <div>
+          <p class="byline">A project by <b>Piyush Prakash</b> · B.Tech, Big Data Analytics · Python · LangGraph · OpenAI API · ChromaDB</p>
+          <span class="demo-label"><i></i> Interactive demo of the real system · Real code on GitHub</span>
+          <h1>Questions in. <em>Grounded answers</em> out — checked by six agents before you ever see them.</h1>
+          <p class="lede">The LangGraph RAG Multi-Agent System answers questions from your own documents. Instead of one model guessing from memory, <strong>six specialised agents</strong> split the work — retrieve, research, write, review, verify — and the final answer is only released when every claim can be traced back to a source chunk in your files.</p>
+          <div class="hero-actions">
+            <button type="button" class="btn btn-demo" id="heroDemoBtn">▶ One-tap demo — the paid-leave question</button>
+            <a class="btn btn-primary" href="#demo">Open the system console</a>
+            <a class="btn btn-ghost" href="https://github.com/piyushprakash0003/langraph" target="_blank" rel="noopener">View the code on GitHub</a>
+          </div>
+          <ul class="stack-pills" aria-label="Core technologies">
+            <li>Python <span>· core language</span></li>
+            <li>LangGraph <span>· agent workflow</span></li>
+            <li>OpenAI API <span>· LLM + embeddings</span></li>
+            <li>ChromaDB <span>· vector store</span></li>
+          </ul>
+        </div>
+        <aside class="hero-panel" aria-label="One question, traced through the system">
+          <svg class="hp-net" viewBox="0 0 380 190" role="img" aria-label="Agent network diagram: the Supervisor at the hub, connected to the Retriever, Research, Writer, Reviewer and Verifier agents, and to ChromaDB">
+            <polygon class="net-ring" points="190,31 245,63 245,127 190,159 135,127 135,63" fill="none" stroke="#33505f" stroke-width="1" stroke-dasharray="3 5"/>
+            <g stroke="#2a4556" stroke-width="1.2">
+              <line class="net-spoke" x1="190" y1="95" x2="190" y2="31"/>
+              <line class="net-spoke" x1="190" y1="95" x2="245" y2="63"/>
+              <line class="net-spoke" x1="190" y1="95" x2="245" y2="127"/>
+              <line class="net-spoke" x1="190" y1="95" x2="190" y2="159"/>
+              <line class="net-spoke" x1="190" y1="95" x2="135" y2="127"/>
+              <line class="net-spoke" x1="190" y1="95" x2="135" y2="63"/>
+            </g>
+            <circle class="net-packet" cx="190" cy="95" r="3.2" fill="#35c09d" style="offset-path: path('M190 95 L190 31')"/>
+            <circle class="net-packet p2" cx="190" cy="95" r="3.2" fill="#6cabec" style="offset-path: path('M190 95 L245 127')"/>
+            <circle class="net-packet p3" cx="190" cy="95" r="3.2" fill="#f0abfc" style="offset-path: path('M190 95 L190 159')"/>
+            <circle class="net-packet p4" cx="190" cy="95" r="3.2" fill="#7dd3fc" style="offset-path: path('M190 95 L135 63')"/>
+            <circle class="net-packet p5" cx="190" cy="95" r="3.2" fill="#a78bfa" style="offset-path: path('M190 95 L135 127')"/>
+            <circle cx="190" cy="31" r="14" fill="#0c1a26" stroke="#6cabec" stroke-width="1.5"/>
+            <text x="190" y="35" text-anchor="middle" font-size="9" font-weight="700" fill="#e8f1f6">R</text>
+            <text x="190" y="10" text-anchor="middle" font-size="7.5" letter-spacing="1" fill="#7e97a6">RETRIEVER</text>
+            <circle cx="245" cy="63" r="14" fill="#0c1a26" stroke="#a79bf0" stroke-width="1.5"/>
+            <text x="245" y="67" text-anchor="middle" font-size="9" font-weight="700" fill="#e8f1f6">Re</text>
+            <text x="262" y="66" font-size="7.5" letter-spacing="1" fill="#7e97a6">RESEARCH</text>
+            <circle cx="245" cy="127" r="14" fill="#0c1a26" stroke="#ff8552" stroke-width="1.5"/>
+            <text x="245" y="131" text-anchor="middle" font-size="9" font-weight="700" fill="#e8f1f6">W</text>
+            <text x="262" y="130" font-size="7.5" letter-spacing="1" fill="#7e97a6">WRITER</text>
+            <circle cx="190" cy="159" r="14" fill="#0c1a26" stroke="#ef7dab" stroke-width="1.5"/>
+            <text x="190" y="163" text-anchor="middle" font-size="9" font-weight="700" fill="#e8f1f6">Rv</text>
+            <text x="190" y="186" text-anchor="middle" font-size="7.5" letter-spacing="1" fill="#7e97a6">REVIEWER</text>
+            <circle cx="135" cy="127" r="14" fill="#0c1a26" stroke="#e3b94e" stroke-width="1.5"/>
+            <text x="135" y="131" text-anchor="middle" font-size="9" font-weight="700" fill="#e8f1f6">V</text>
+            <text x="118" y="130" text-anchor="end" font-size="7.5" letter-spacing="1" fill="#7e97a6">VERIFIER</text>
+            <circle cx="135" cy="63" r="14" fill="#0c1a26" stroke="#8fa9ba" stroke-width="1.5"/>
+            <text x="135" y="66" text-anchor="middle" font-size="7" font-weight="700" fill="#e8f1f6">DB</text>
+            <text x="118" y="66" text-anchor="end" font-size="7.5" letter-spacing="1" fill="#7e97a6">CHROMADB</text>
+            <circle class="net-halo" cx="190" cy="95" r="24" fill="none" stroke="#35c09d" stroke-width="1"/>
+            <circle cx="190" cy="95" r="24" fill="#10231c" stroke="#35c09d" stroke-width="1.5"/>
+            <text x="190" y="88" text-anchor="middle" font-size="6" letter-spacing="1" fill="#35c09d">SUPERVISOR</text>
+            <text x="190" y="107" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">S</text>
+          </svg>
+          <p class="hp-net-cap"><b>The Supervisor sits at the hub.</b> Every agent reads from — and writes to — one shared state, so the whole run stays inspectable.</p>
+          <p class="hp-title">One question, traced end to end</p>
+          <div class="hp-flow">
+            <div class="hp-step"><span class="hp-dot" style="background:#35c09d">S</span><p><b>Supervisor</b> reads the question and routes it to the document Q&amp;A path.</p></div>
+            <div class="hp-line"></div>
+            <div class="hp-step"><span class="hp-dot" style="background:#6cabec">R</span><p><b>Retriever</b> searches ChromaDB and pulls the most relevant chunks.</p></div>
+            <div class="hp-line"></div>
+            <div class="hp-step"><span class="hp-dot" style="background:#a79bf0">Re</span><p><b>Research</b> reads those chunks and extracts the facts that answer the question.</p></div>
+            <div class="hp-line"></div>
+            <div class="hp-step"><span class="hp-dot" style="background:#ff8552">W</span><p><b>Writer</b> drafts the answer using only those facts — nothing from memory.</p></div>
+            <div class="hp-line"></div>
+            <div class="hp-step"><span class="hp-dot" style="background:#ef7dab">Rv</span><p><b>Reviewer</b> checks the draft for clarity and completeness.</p></div>
+            <div class="hp-line"></div>
+            <div class="hp-step"><span class="hp-dot" style="background:#e3b94e">V</span><p><b>Verifier</b> matches every claim to a source. No source, no release.</p></div>
+          </div>
+          <p class="hp-note"><b>The rule of the system:</b> an answer that cannot be grounded in the documents is sent back for revision — or refused — never quietly passed on.</p>
+        </aside>
+      </div>
+      <div class="wrap">
+        <div class="hero-stats" aria-label="System at a glance">
+          <div class="hstat"><b>6</b><span>Specialised agents</span></div>
+          <div class="hstat"><b>11</b><span>Chunks indexed · L / E / R / G</span></div>
+          <div class="hstat"><b>1</b><span>Shared AgentState object</span></div>
+          <div class="hstat"><b>0</b><span>Ungrounded answers released</span></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ================= OVERVIEW ================= -->
+    <section id="overview">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-num">01 — Overview</span>
+          <h2>What it does</h2>
+          <p>Upload documents, ask questions in plain language, and get answers that cite the exact passages they came from. The system reads your files — it does not answer from the model&rsquo;s general knowledge.</p>
+        </div>
+        <div class="does-grid">
+          <div class="does-item">
+            <span class="n">1</span>
+            <h3>Documents become searchable</h3>
+            <p>Uploaded files are split into chunks, converted into embeddings, and stored in ChromaDB. From that moment, the documents — not the open internet, not model memory — are the only source of truth.</p>
+          </div>
+          <div class="does-item">
+            <span class="n">2</span>
+            <h3>Six agents share the work</h3>
+            <p>A question travels through a LangGraph workflow: the Supervisor routes it, the Retriever finds evidence, Research extracts facts, the Writer drafts, the Reviewer polishes, and the Verifier checks grounding.</p>
+          </div>
+          <div class="does-item">
+            <span class="n">3</span>
+            <h3>Answers carry their sources</h3>
+            <p>Every answer ships with the document chunks it was built from, so a reader can open the source and check the claim in seconds. If nothing in the documents supports an answer, the system says so instead of inventing one.</p>
+          </div>
+        </div>
+        <p class="plain-note"><b>Why this matters:</b> a plain chatbot can sound confident while being wrong. This system is built the other way round — <b>confidence has to be earned from the documents</b>, and the Verifier agent is the one who decides whether it was.</p>
+      </div>
+    </section>
+
+    <!-- ================= AGENTS ================= -->
+    <section id="agents">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-num">02 — The team</span>
+          <h2>The six agents</h2>
+          <p>Each agent has one job, one input, and one output. No agent does everything — that separation is what makes the system easy to check, debug, and explain. Select any agent to see exactly what it receives and what it hands over.</p>
+        </div>
+        <div class="agent-layout">
+          <div class="agent-list" id="agentList" role="group" aria-label="Choose an agent"></div>
+          <div class="agent-detail" id="agentDetail" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= WORKFLOW ================= -->
+    <section id="workflow">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-num">03 — LangGraph architecture</span>
+          <h2>Agent graph — nodes, edges &amp; shared state</h2>
+          <p>This is the real architecture, not a flowchart for show. Each agent is a <strong>LangGraph node</strong>, arrows are <strong>edges</strong>, and agents never call each other directly — they read from and write to one <strong>shared state</strong> (<code>AgentState</code>). Tap any node to inspect that agent. <strong>START → Supervisor → Retriever → Research → Writer → Reviewer → Verifier → END</strong>, with one conditional loop back from Verifier to Writer.</p>
+        </div>
+        <div class="graph-shell">
+          <div class="graph-flow" id="graphFlow" role="group" aria-label="Workflow graph — select a node to inspect that agent"></div>
+          <div class="g-loop">
+            <span class="tag">LOOP BACK</span>
+            <span><strong>Conditional edge — Verifier → Writer.</strong> If the Verifier finds a claim with no source, the graph does not end. Control loops back to the Writer, which must revise the draft using only the retrieved chunks, and the draft passes through Reviewer and Verifier again. If it still cannot be grounded, the system refuses to answer rather than guess.</span>
+          </div>
+          <div class="state-box" aria-label="Example of the shared state object">
+<pre><span class="c"># The shared state — every node reads it, every node adds to it</span>
+state = {
+  <span class="k">"question"</span>:       <span class="c">"How many paid annual leave days do full-time employees get per year?"</span>,
+  <span class="k">"route"</span>:          <span class="c">"document_qa"        # set by Supervisor</span>,
+  <span class="k">"chunks"</span>:         <span class="c">["L1"]               # set by Retriever</span>,
+  <span class="k">"facts"</span>:          <span class="c">["24 days / year"]   # set by Research</span>,
+  <span class="k">"draft"</span>:          <span class="c">"Employees receive…" # set by Writer</span>,
+  <span class="k">"review_notes"</span>:   <span class="c">"clear, complete"    # set by Reviewer</span>,
+  <span class="k">"verdict"</span>:        <span class="c">"grounded"           # set by Verifier</span>
+}</pre>
+          </div>
+          <p class="state-caption">Because everything travels in one state object, any step can be inspected after a run: you can see exactly which chunks were retrieved, what the Writer drafted, and why the Verifier passed or failed it. That traceability is a big reason for choosing a graph over one long prompt.</p>
+          <div class="state-flow" aria-label="How state passes between agents">
+            <code>START</code><em>→ state.question</em><code>Supervisor · +route</code><em>→</em><code>Retriever · +chunks[]</code><em>→</em><code>Research · +facts[]</code><em>→</em><code>Writer · +draft</code><em>→</em><code>Reviewer · +review_notes</code><em>→</em><code>Verifier · +verdict</code><em>→</em><code>END</code>
+          </div>
+          <div class="arch-legend"><span><b>Node</b> = one agent function</span><span><b>Edge</b> = fixed handoff</span><span><b>Conditional edge</b> = Verifier verdict decides END or loop to Writer</span><span><b>State</b> = TypedDict passed at every step</span></div>
+        </div>
+
+        <div id="code" style="margin-top:20px">
+          <div class="sec-head" style="margin-bottom:14px"><span class="sec-num">Real system · Code structure</span><h2 style="font-size:1.5rem">The real Python system behind this console</h2><p>The browser console below mirrors this code — same nodes, same state keys, same verdict rule. The production run uses Python + LangGraph + OpenAI embeddings + ChromaDB; this page needs no API key because retrieval is simulated in-browser over the same chunks. Full source: <a href="https://github.com/piyushprakash0003/langraph" target="_blank" rel="noopener">github.com/piyushprakash0003/langraph</a></p></div>
+          <div class="code-grid">
+            <div class="code-card"><h4><span>graph.py</span><b>StateGraph wiring</b></h4><pre><span class="k">from</span> langgraph.graph <span class="k">import</span> StateGraph, END
+<span class="k">from</span> state <span class="k">import</span> AgentState
+<span class="k">from</span> agents <span class="k">import</span> (supervisor, retriever,
+  research, writer, reviewer, verifier)
+
+builder = StateGraph(AgentState)
+builder.add_node(<span class="s">"supervisor"</span>, supervisor)
+builder.add_node(<span class="s">"retriever"</span>, retriever)
+builder.add_node(<span class="s">"research"</span>, research)
+builder.add_node(<span class="s">"writer"</span>, writer)
+builder.add_node(<span class="s">"reviewer"</span>, reviewer)
+builder.add_node(<span class="s">"verifier"</span>, verifier)
+
+builder.set_entry_point(<span class="s">"supervisor"</span>)
+builder.add_edge(<span class="s">"supervisor"</span>, <span class="s">"retriever"</span>)
+builder.add_edge(<span class="s">"retriever"</span>, <span class="s">"research"</span>)
+builder.add_edge(<span class="s">"research"</span>, <span class="s">"writer"</span>)
+builder.add_edge(<span class="s">"writer"</span>, <span class="s">"reviewer"</span>)
+builder.add_edge(<span class="s">"reviewer"</span>, <span class="s">"verifier"</span>)
+builder.add_conditional_edges(<span class="s">"verifier"</span>,
+  route_after_verify,
+  {<span class="s">"release"</span>: END, <span class="s">"revise"</span>: <span class="s">"writer"</span>})
+app = builder.compile()</pre></div>
+            <div class="code-card"><h4><span>state.py + retriever</span><b>Shared state &amp; ChromaDB</b></h4><pre><span class="k">from</span> typing <span class="k">import</span> TypedDict, List
+
+<span class="k">class</span> AgentState(TypedDict):
+    question: str
+    route: str            <span class="c"># Supervisor</span>
+    chunks: List[dict]    <span class="c"># Retriever</span>
+    facts: List[str]      <span class="c"># Research</span>
+    draft: str            <span class="c"># Writer</span>
+    review_notes: str     <span class="c"># Reviewer</span>
+    verdict: str          <span class="c"># Verifier: grounded | blocked</span>
+
+<span class="c"># Retriever node — real system</span>
+<span class="k">def</span> retriever(state):
+    q_emb = openai_embed(state[<span class="s">"question"</span>])
+    hits = chroma.query(q_emb, n_results=4)
+    <span class="k">return</span> {<span class="s">"chunks"</span>: hits}
+
+<span class="c"># Verifier rule — no source, no release</span>
+<span class="k">def</span> route_after_verify(state):
+    <span class="k">return</span> <span class="s">"release"</span> <span class="k">if</span> state[<span class="s">"verdict"</span>] == <span class="s">"grounded"</span> \
+        <span class="k">else</span> <span class="s">"revise"</span></pre></div>
+          </div>
+          <p class="state-caption" style="margin-top:12px"><b>Repo layout:</b> <code>graph.py</code> · <code>state.py</code> · <code>agents/</code> (6 node functions) · <code>ingest.py</code> (chunk → embed → ChromaDB) · <code>requirements.txt</code> (langgraph, openai, chromadb). The console below runs the identical flow — only the embedding search is replaced with keyword matching so it works with no key.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= DEMO ================= -->
+    <section id="demo">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-num">04 — System console</span>
+          <h2>System console — run the pipeline live</h2>
+          <p><strong>Interactive demo of the real system.</strong> Same graph, same state keys, same Verifier rule — running in your browser with no API key. The only substitution is retrieval: keyword matching here, OpenAI embeddings + ChromaDB in the real Python system. Add your own document as <b>U1</b>, ask a question, and read the live pipeline trace: every agent&rsquo;s input, action and output, plus the final grounded verdict.</p>
+        </div>
+        <div class="demo-spot">
+          <div>
+            <h3>Try the live demo in one tap</h3>
+            <p>Question: <b>&ldquo;How many paid annual leave days do full-time employees get per year?&rdquo;</b> Watch all six agents run in order and land on a single source — chunk <b>L1</b>: <b>24 days</b>, grounded and cited.</p>
+          </div>
+          <button type="button" class="btn btn-demo-big" id="paidLeaveBtn">▶ Run the paid-leave demo</button>
+        </div>
+        <div class="demo-shell">
+          <div class="demo-head">
+            <h3>System Console <span style="color:var(--faint);font-weight:600;font-size:.85rem">· Interactive demo of the real system</span></h3>
+            <span class="sample-tag">No API key · Runs in-browser</span>
+          </div>
+          <div class="console-bar" id="consoleBar" aria-label="System status">
+            <span><i class="dot"></i> Graph <b>compiled</b></span>
+            <span><i class="dot violet"></i> Vector store <b>ChromaDB · simulated</b></span>
+            <span>Documents <b id="statDocs">3</b></span>
+            <span>Chunks indexed <b id="statChunks">9</b></span>
+            <span>Agents <b>6 · idle</b></span>
+            <span>Verdict <b id="statVerdict">— awaiting run</b></span>
+          </div>
+          <div class="upload-panel" id="uploadPanel">
+            <div class="upload-top"><h4>Add your own document <span class="u-badge">Becomes U1 · User-uploaded</span></h4><span style="font-family:var(--font-mono);font-size:.72rem;color:var(--faint);font-weight:700">IN-BROWSER ONLY · NOT SAVED AFTER RELOAD</span></div>
+            <p class="upload-note">Upload a <b>.txt</b> or <b>.md</b> file, or paste text. It is chunked here in your browser and added to the Document Index as <b>U1</b> alongside L1 / L2 / L3 — the same six agents then retrieve from it and cite it as <b>[U1]</b>. If your question isn&rsquo;t in U1 (or any indexed document), the Verifier blocks it: <b>No answer released — not grounded</b>. Nothing leaves this page and a reload clears U1.</p>
+            <div class="upload-grid">
+              <div class="upload-box">
+                <label for="fileInput">Option 1 · Upload a file (.txt / .md)</label>
+                <input class="file-input" type="file" id="fileInput" accept=".txt,.md,text/plain,text/markdown" />
+                <p class="file-help">Selecting a file reads it locally and indexes it immediately as U1. Large files are truncated to the first 12,000 characters for this console.</p>
+              </div>
+              <div class="upload-box">
+                <label for="pasteText">Option 2 · Paste document text</label>
+                <textarea id="pasteText" placeholder="Paste your notes, a policy, or any paragraph you want to ask about… Each paragraph becomes a chunk (U1, U2…)."></textarea>
+                <input type="text" id="uploadTitle" placeholder="Document name (optional) — e.g. My Project Notes" aria-label="Name for your uploaded document" />
+              </div>
+            </div>
+            <div class="upload-actions">
+              <button type="button" class="btn btn-violet" id="addPasteBtn">Add pasted text as U1</button>
+              <button type="button" class="btn btn-ghost" id="removeUploadBtn" style="display:none">Remove U1</button>
+              <span style="font-size:.84rem;color:var(--faint)">After adding, ask a question using words from your document — watch chunk U1 light up when it is retrieved.</span>
+            </div>
+            <div class="upload-status" id="uploadStatus" role="status"></div>
+          </div>
+          <div class="demo-grid">
+            <div class="docs-pane">
+              <h4>Document Index · ChromaDB (simulated)</h4>
+              <div id="docList"></div>
+              <div class="chunk-detail" id="chunkDetail"><b>Chunk explorer</b><span>Tap any chunk in the index to see the exact fact the Research agent pulls out of it. During a run, retrieved chunks glow green — tap one to inspect it.</span></div>
+            </div>
+            <div class="run-pane">
+              <h4>Run a question through the graph</h4>
+              <div class="stage" id="agentStage" aria-label="Live agent stage — each agent lights up as it runs"></div>
+              <div class="run-progress" aria-hidden="true"><i id="runProgressBar"></i></div>
+              <p class="live-status" id="liveStatus" role="status">Pick a question below — watch the six agents light up here, one by one, as the answer travels through the graph.</p>
+              <div class="preset-row" id="presetRow"></div>
+              <form class="ask-row" id="askForm">
+                <input type="text" id="questionInput" placeholder="Type your own question about these documents…" autocomplete="off" aria-label="Your question" />
+                <button type="submit" class="btn btn-primary" id="runBtn">Run the agents</button>
+              </form>
+              <p class="ask-hint">Presets test the sample index. After adding U1, type a question in your document&rsquo;s own words. Try a question no document covers — the Verifier will block it.</p>
+              <div class="trace" id="trace" aria-live="polite"></div>
+              <div class="state-live" id="stateLive"><h4>Live shared state · AgentState after this run</h4><pre id="stateLivePre"></pre></div>
+              <div class="answer-box" id="answerBox"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= RAG ================= -->
+    <section id="rag">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-num">05 — Under the hood</span>
+          <h2>How RAG works in this system</h2>
+          <p>RAG — Retrieval-Augmented Generation — means the model does not answer from memory. It first <strong>retrieves</strong> the relevant passages from your documents, then <strong>generates</strong> an answer using only those passages. Four stages make that possible.</p>
+        </div>
+        <div class="rag-steps">
+          <div class="rag-step">
+            <span class="phase">Stage 1 · Indexing</span>
+            <h3>Chunking</h3>
+            <p>Documents are too long to search or feed to a model whole, so each file is split into small, overlapping chunks — roughly a paragraph each. Overlap keeps a sentence that straddles a boundary from losing its context.</p>
+            <div class="mini"><b>Leave Policy.pdf</b><br>→ chunk L1 · chunk L2 · chunk L3 …</div>
+          </div>
+          <div class="rag-step">
+            <span class="phase">Stage 2 · Indexing</span>
+            <h3>Embeddings</h3>
+            <p>Every chunk is passed through OpenAI&rsquo;s embedding model, which converts its meaning into a list of numbers — a vector. Chunks about similar things end up with similar vectors, even if they use different words.</p>
+            <div class="mini">"24 days of paid leave"<br>→ <b>[0.021, −0.44, 0.87, …]</b></div>
+          </div>
+          <div class="rag-step">
+            <span class="phase">Stage 3 · Retrieval</span>
+            <h3>ChromaDB retrieval</h3>
+            <p>All chunk vectors live in ChromaDB. When a question arrives, it is embedded the same way, and ChromaDB returns the chunks whose vectors are closest to the question&rsquo;s — the passages most likely to contain the answer.</p>
+            <div class="mini">question vector<br>→ nearest chunks: <b>L1</b></div>
+          </div>
+          <div class="rag-step">
+            <span class="phase">Stage 4 · Generation</span>
+            <h3>Grounded generation</h3>
+            <p>The retrieved chunks are placed into the prompt with a strict instruction: answer using only this context, and cite it. The Writer agent drafts from the chunks, and the Verifier later checks the draft against them.</p>
+            <div class="mini">chunks + question<br>→ <b>answer with sources</b></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= STACK ================= -->
+    <section id="stack">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-num">06 — Tech stack</span>
+          <h2>What it is built with</h2>
+          <p>Four core technologies, each chosen for one layer of the system.</p>
+        </div>
+        <div class="stack-table">
+          <div class="stack-row">
+            <span class="name">Python</span><span class="kind">Language</span>
+            <p>The whole system is written in Python — document loading, chunking, agent logic, and the graph wiring all live in one codebase.</p>
+          </div>
+          <div class="stack-row">
+            <span class="name">LangGraph</span><span class="kind">Orchestration</span>
+            <p>Defines the six agents as nodes in a state graph, controls the order they run in, passes the shared state between them, and handles the Verifier&rsquo;s loop-back edge when a draft needs revision.</p>
+          </div>
+          <div class="stack-row">
+            <span class="name">OpenAI API</span><span class="kind">Models</span>
+            <p>Provides the embedding model that converts chunks and questions into vectors, and the language model the agents use to research, write, review, and verify.</p>
+          </div>
+          <div class="stack-row">
+            <span class="name">ChromaDB</span><span class="kind">Vector store</span>
+            <p>Stores every chunk alongside its embedding and metadata, and answers similarity searches — given a question vector, it returns the closest, most relevant chunks in milliseconds.</p>
+          </div>
+          <div class="stack-row">
+            <span class="name">GitHub</span><span class="kind">Source code</span>
+            <p>The full project is public at <a href="https://github.com/piyushprakash0003/langraph" target="_blank" rel="noopener">github.com/piyushprakash0003/langraph</a> — graph definition, agent code, and document pipeline included.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VIVA ================= -->
+    <section id="viva">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-num">07 — Viva &amp; interview prep</span>
+          <h2>Explaining it in simple terms</h2>
+          <p>The questions an examiner or interviewer is most likely to ask, answered the way you can actually say them — short, plain, and correct.</p>
+        </div>
+        <div class="viva-list">
+          <details class="viva" open>
+            <summary><span class="qnum">Q1</span> Why use six agents instead of one prompt to the model?<span class="chev" aria-hidden="true">▾</span></summary>
+            <div class="viva-body">
+              <p>One giant prompt has to do everything at once — search, read, write, and check itself — and when the answer is wrong, you cannot tell which part failed. Splitting the work gives each agent <b>one clear responsibility</b>, so the output of every step can be inspected on its own. It also lets the system <b>loop</b>: only the writing step needs to repeat when verification fails, not the whole pipeline.</p>
+              <p class="say"><span class="lbl">Say it like this</span>&ldquo;It is the same reason a company has different roles instead of one person doing everything — specialisation makes the work better, and mistakes easier to find.&rdquo;</p>
+            </div>
+          </details>
+          <details class="viva">
+            <summary><span class="qnum">Q2</span> What does each agent do, in one line each?<span class="chev" aria-hidden="true">▾</span></summary>
+            <div class="viva-body">
+              <p><b>Supervisor</b> — reads the question and decides the route. <b>Retriever</b> — searches ChromaDB and fetches the relevant chunks. <b>Research</b> — reads the chunks and pulls out the facts that answer the question. <b>Writer</b> — turns those facts into a clear answer, using nothing else. <b>Reviewer</b> — checks the draft reads well and covers the question fully. <b>Verifier</b> — checks every claim against the source chunks and passes or rejects the answer.</p>
+              <p class="say"><span class="lbl">Say it like this</span>&ldquo;Supervisor manages, Retriever fetches, Research understands, Writer writes, Reviewer polishes, Verifier protects against made-up answers.&rdquo;</p>
+            </div>
+          </details>
+          <details class="viva">
+            <summary><span class="qnum">Q3</span> What happens if an answer is not grounded?<span class="chev" aria-hidden="true">▾</span></summary>
+            <div class="viva-body">
+              <p>The Verifier compares each claim in the draft with the retrieved chunks. If a claim has <b>no supporting chunk</b>, the verdict is &ldquo;not grounded&rdquo; and a conditional edge in the graph sends the work <b>back to the Writer</b> to rewrite using only the available evidence. If the documents simply do not contain the answer — like asking these policy files about the capital of France — no rewrite can fix that, so the system <b>refuses honestly</b> and tells the user the documents don&rsquo;t cover it, instead of hallucinating.</p>
+              <p class="say"><span class="lbl">Say it like this</span>&ldquo;A not-grounded answer is never released. It is either revised against the sources, or the system admits it doesn&rsquo;t know.&rdquo;</p>
+            </div>
+          </details>
+          <details class="viva">
+            <summary><span class="qnum">Q4</span> What is RAG, and why not just fine-tune the model?<span class="chev" aria-hidden="true">▾</span></summary>
+            <div class="viva-body">
+              <p>RAG stands for <b>Retrieval-Augmented Generation</b>: retrieve the relevant passages first, then generate the answer from them. Fine-tuning bakes knowledge into the model — it is slow, costly, goes stale the day a document changes, and still cannot show you its source. With RAG, updating knowledge means <b>re-indexing the document</b>, and every answer can point to the exact chunk it came from.</p>
+              <p class="say"><span class="lbl">Say it like this</span>&ldquo;Fine-tuning is memorising the book before the exam. RAG is an open-book exam — with page numbers.&rdquo;</p>
+            </div>
+          </details>
+          <details class="viva">
+            <summary><span class="qnum">Q5</span> What is the difference between the Retriever and the Research agent?<span class="chev" aria-hidden="true">▾</span></summary>
+            <div class="viva-body">
+              <p>The Retriever is a <b>search</b> step: it embeds the question and asks ChromaDB for the closest chunks — it does not read or judge them. The Research agent is a <b>reading</b> step: it goes through the retrieved chunks, picks out the facts that actually answer the question, and ignores the rest. Search first, comprehension second — mixing them would make failures hard to locate.</p>
+            </div>
+          </details>
+          <details class="viva">
+            <summary><span class="qnum">Q6</span> Why LangGraph? What does the graph give you?<span class="chev" aria-hidden="true">▾</span></summary>
+            <div class="viva-body">
+              <p>LangGraph treats the workflow as a <b>graph of nodes and edges with a shared state</b>. That gives three things a simple chain cannot: <b>conditional routing</b> (the Supervisor sends different question types down different paths), <b>cycles</b> (the Verifier can send work back to the Writer), and <b>inspectable state</b> (after any run, you can see exactly what each agent produced). Agent systems naturally need loops and branches, and a graph is the natural shape for that.</p>
+            </div>
+          </details>
+          <details class="viva">
+            <summary><span class="qnum">Q7</span> What is ChromaDB&rsquo;s role, exactly?<span class="chev" aria-hidden="true">▾</span></summary>
+            <div class="viva-body">
+              <p>ChromaDB is the <b>vector database</b>. It stores every document chunk together with its embedding — the list of numbers that represents its meaning. When the Retriever embeds a question, ChromaDB finds the chunks whose vectors are mathematically closest, which are the passages most likely to answer it. Without it, the system would have to scan every document for every question.</p>
+            </div>
+          </details>
+          <details class="viva">
+            <summary><span class="qnum">Q8</span> How would you improve this system next?<span class="chev" aria-hidden="true">▾</span></summary>
+            <div class="viva-body">
+              <p>Honest, concrete next steps: add <b>more document types</b> (PDFs, spreadsheets, web pages) to the loader; try <b>hybrid search</b> — keyword plus vector — for questions with exact terms like names and numbers; add a <b>human-in-the-loop step</b> where a person approves sensitive answers before release; and build a small <b>evaluation set</b> of questions with known answers so changes to chunk size or prompts can be measured instead of guessed.</p>
+              <p class="say"><span class="lbl">Say it like this</span>&ldquo;The architecture already supports these — each improvement lands inside one agent or one stage, without rebuilding the system.&rdquo;</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div class="wrap">
+        <p><b>LangGraph RAG Multi-Agent System</b> — a project by Piyush Prakash. This page is an <b>interactive demo of the real system</b>: it runs entirely in your browser, any document you add as U1 stays in this tab only and is cleared on reload, and no data leaves the page. The real system (Python · LangGraph · OpenAI API · ChromaDB) is on GitHub.</p>
+        <a class="repo" href="https://github.com/piyushprakash0003/langraph" target="_blank" rel="noopener">github.com/piyushprakash0003/langraph</a>
+      </div>
+    </footer>
+
+    <script>
+      /* ================= Agent data ================= */
+      var AGENTS = [
+        {
+          id: "supervisor", name: "Supervisor", short: "S", cls: "c-teal", order: "Agent 1 of 6",
+          tagline: "Routes the question and keeps the whole run on track.",
+          role: "The coordinator. It reads the incoming question, decides what kind of task it is, and sends it down the right path in the graph.",
+          receives: "The user&rsquo;s raw question.",
+          does: "Classifies the question (document Q&amp;A, follow-up, out of scope) and sets the route in the shared state.",
+          hands: "The question plus a <span>route</span> to the Retriever.",
+          simple: "Think of the Supervisor as the manager at the front desk — it doesn&rsquo;t answer anything itself, it makes sure the right agents get the job."
+        },
+        {
+          id: "retriever", name: "Retriever", short: "R", cls: "c-blue", order: "Agent 2 of 6",
+          tagline: "Searches ChromaDB and fetches the evidence.",
+          role: "The searcher. It turns the question into an embedding and asks ChromaDB for the chunks whose meaning is closest to it.",
+          receives: "The question and the route set by the Supervisor.",
+          does: "Embeds the question with the OpenAI embedding model and runs a similarity search over every stored chunk in ChromaDB.",
+          hands: "The top matching <span>chunks</span>, with their document names, to the Research agent.",
+          simple: "The Retriever is the librarian — it doesn&rsquo;t read the books, it finds the exact pages you need."
+        },
+        {
+          id: "research", name: "Research", short: "Re", cls: "c-violet", order: "Agent 3 of 6",
+          tagline: "Reads the retrieved chunks and extracts the facts.",
+          role: "The reader. It goes through the retrieved chunks carefully and pulls out only the facts that actually answer the question.",
+          receives: "The retrieved chunks from the Retriever.",
+          does: "Reads each chunk, discards irrelevant passages, and lists the specific facts the answer must be built from.",
+          hands: "A clean set of <span>facts</span>, each tied to its source chunk, to the Writer.",
+          simple: "If the Retriever brings back ten pages, Research is the one who reads them and underlines the three lines that matter."
+        },
+        {
+          id: "writer", name: "Writer", short: "W", cls: "c-orange", order: "Agent 4 of 6",
+          tagline: "Drafts the answer — from the facts, and nothing else.",
+          role: "The author. It converts the extracted facts into a clear, complete answer written in plain language, with citations.",
+          receives: "The facts and their source chunks from Research.",
+          does: "Writes the draft answer using only the supplied facts. It is not allowed to add knowledge from the model&rsquo;s own memory.",
+          hands: "A <span>draft answer</span> with source references to the Reviewer.",
+          simple: "The Writer is an open-book exam candidate — everything in the answer must come from the pages in front of it."
+        },
+        {
+          id: "reviewer", name: "Reviewer", short: "Rv", cls: "c-rose", order: "Agent 5 of 6",
+          tagline: "Polishes the draft: clarity, completeness, tone.",
+          role: "The editor. It checks that the draft actually answers the question asked, reads clearly, and doesn&rsquo;t leave out an important fact.",
+          receives: "The draft answer from the Writer.",
+          does: "Reviews structure and completeness, requests small fixes from the Writer if needed, and approves the draft for verification.",
+          hands: "The polished draft plus <span>review notes</span> to the Verifier.",
+          simple: "The Reviewer asks: &lsquo;Is this a good answer?&rsquo; The next agent asks a harder question: &lsquo;Is it a true answer?&rsquo;"
+        },
+        {
+          id: "verifier", name: "Verifier", short: "V", cls: "c-amber", order: "Agent 6 of 6",
+          tagline: "The gatekeeper. Every claim must match a source.",
+          role: "The checker. It compares each claim in the draft against the retrieved chunks, one by one, and issues the final verdict.",
+          receives: "The polished draft, plus the original source chunks.",
+          does: "Marks the draft grounded or not grounded. Not grounded means the graph loops back to the Writer — or the answer is refused if the documents hold no evidence.",
+          hands: "Either the <span>final answer</span> to the user, or a rejection back to the Writer.",
+          simple: "The Verifier is the reason this system can be trusted — nothing reaches the user until it has proven where every claim came from."
+        }
+      ];
+
+      var ICONS = {
+        supervisor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><circle cx="12" cy="3.4" r="1.7"/><circle cx="20.6" cy="12" r="1.7"/><circle cx="12" cy="20.6" r="1.7"/><circle cx="3.4" cy="12" r="1.7"/><path d="M12 8.9V5.2M15.1 12h3.8M12 15.1v3.8M8.9 12H5.1"/></svg>',
+        retriever: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="M15.4 15.4 20.5 20.5"/></svg>',
+        research: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.8C10.1 5.3 7.6 4.7 4 4.7v14c3.6 0 6.1.6 8 2.1 1.9-1.5 4.4-2.1 8-2.1v-14c-3.6 0-6.1.6-8 2.1v14.2"/><path d="M7.5 9h1.6M7.5 12.4h1.6M14.9 9H16.5M14.9 12.4H16.5"/></svg>',
+        writer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.2 3.2a2.9 2.9 0 1 1 4.1 4.1L8.6 20 2.5 21.5 4 15.4Z"/><path d="M15 5.5l4.1 4.1"/></svg>',
+        reviewer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S5.9 5.8 12 5.8 21.5 12 21.5 12 18.1 18.2 12 18.2 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
+        verifier: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 19 5.3v5.5c0 4.9-2.9 8.3-7 10.4C7.9 19.1 5 15.7 5 10.8V5.3Z"/><path d="M8.8 11.6l2.3 2.3 4.2-4.4"/></svg>'
+      };
+
+      var selectedAgent = "supervisor";
+
+      function agentById(id){
+        for (var i = 0; i < AGENTS.length; i++) if (AGENTS[i].id === id) return AGENTS[i];
+        return AGENTS[0];
+      }
+
+      function renderAgentList(){
+        var list = document.getElementById("agentList");
+        list.innerHTML = "";
+        AGENTS.forEach(function(a){
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "agent-btn";
+          b.setAttribute("aria-pressed", a.id === selectedAgent ? "true" : "false");
+          b.style.setProperty("--ac", { "c-teal": "var(--teal)", "c-blue": "var(--blue)", "c-violet": "var(--violet)", "c-orange": "var(--orange)", "c-rose": "var(--rose)", "c-amber": "var(--amber)" }[a.cls]);
+          b.innerHTML = '<span class="agent-badge ' + a.cls + '">' + (ICONS[a.id] || a.short) + '</span>' +
+            '<span><h3>' + a.name + ' <span class="order">' + a.order + '</span></h3><p>' + a.tagline + '</p></span>';
+          b.addEventListener("click", function(){ selectAgent(a.id, true); });
+          list.appendChild(b);
+        });
+      }
+
+      function renderGraph(){
+        var flow = document.getElementById("graphFlow");
+        flow.innerHTML = "";
+        var acMap = { "c-teal": "var(--teal)", "c-blue": "var(--blue)", "c-violet": "var(--violet)", "c-orange": "var(--orange)", "c-rose": "var(--rose)", "c-amber": "var(--amber)" };
+        var edgeLabels = ["+route", "+chunks", "+facts", "+draft", "+notes"];
+        function termNode(kind, name, sub){
+          var cell = document.createElement("div");
+          cell.className = "g-node g-term g-term-" + kind;
+          cell.innerHTML = '<div class="g-term-inner"><span class="g-term-dot"></span><span class="g-name">' + name + '</span><span class="g-sub">' + sub + '</span></div>';
+          return cell;
+        }
+        function arrow(label){
+          var ar = document.createElement("div");
+          ar.className = "g-arrow";
+          ar.setAttribute("aria-hidden", "true");
+          ar.innerHTML = '<span class="st">' + label + '</span><span class="arr">→</span>';
+          return ar;
+        }
+        flow.appendChild(termNode("start", "START", "question enters the graph"));
+        flow.appendChild(arrow("question"));
+        AGENTS.forEach(function(a, i){
+          var cell = document.createElement("div");
+          cell.className = "g-node";
+          var b = document.createElement("button");
+          b.type = "button";
+          b.setAttribute("aria-pressed", a.id === selectedAgent ? "true" : "false");
+          b.style.setProperty("--ac", acMap[a.cls]);
+          var subs = { supervisor: "routes the question", retriever: "fetches chunks", research: "extracts facts", writer: "drafts the answer", reviewer: "checks the draft", verifier: "verifies grounding" };
+          b.innerHTML = '<span class="g-badge ' + a.cls + '">' + (ICONS[a.id] || a.short) + '</span>' +
+            '<span class="g-name">' + a.name + '</span><span class="g-sub">' + subs[a.id] + '</span>';
+          b.addEventListener("click", function(){
+            selectAgent(a.id, false);
+            document.getElementById("agents").scrollIntoView({ behavior: "smooth", block: "start" });
+          });
+          cell.appendChild(b);
+          flow.appendChild(cell);
+          if (i < AGENTS.length - 1){
+            flow.appendChild(arrow(edgeLabels[i]));
+          }
+        });
+        flow.appendChild(arrow("+verdict"));
+        flow.appendChild(termNode("end", "END", "release — or loop back"));
+      }
+
+      function renderAgentDetail(){
+        var a = agentById(selectedAgent);
+        document.getElementById("agentDetail").innerHTML =
+          '<span class="agent-badge ' + a.cls + '" style="margin-bottom:14px">' + (ICONS[a.id] || a.short) + '</span>' +
+          '<h3>' + a.name + '</h3>' +
+          '<p class="role">' + a.role + '</p>' +
+          '<dl class="io-rows">' +
+            '<div class="io-row"><dt>Receives</dt><dd>' + a.receives + '</dd></div>' +
+            '<div class="io-row"><dt>Does</dt><dd>' + a.does + '</dd></div>' +
+            '<div class="io-row"><dt>Hands over</dt><dd>' + a.hands + '</dd></div>' +
+          '</dl>' +
+          '<p class="simple"><b>In simple words:</b> ' + a.simple + '</p>';
+      }
+
+      function selectAgent(id, scrollDetail){
+        selectedAgent = id;
+        renderAgentList();
+        renderGraph();
+        renderAgentDetail();
+      }
+
+      renderAgentList();
+      renderGraph();
+      renderAgentDetail();
+
+      /* ================= Demo data ================= */
+      var DOCS = [
+        {
+          id: "leave", title: "Leave Policy", fmt: "Sample handbook · PDF",
+          chunks: [
+            { id: "L1", text: "All full-time employees receive 24 days of paid annual leave per year, in addition to public holidays. Leave is credited at the start of the calendar year.",
+              fact: "Full-time employees receive 24 days of paid annual leave per year, in addition to public holidays, credited at the start of the calendar year." },
+            { id: "L2", text: "Sick leave is separate from annual leave. Employees may take up to 12 days of sick leave per year, and a medical certificate is required for absences longer than 2 consecutive days.",
+              fact: "Sick leave is separate from annual leave — up to 12 days per year — and a medical certificate is required when an absence runs longer than 2 consecutive days." },
+            { id: "L3", text: "Leave requests must be submitted at least 5 working days in advance through the HR portal, except for sick leave and emergencies, which can be reported on the same day.",
+              fact: "Leave requests must be submitted at least 5 working days in advance through the HR portal; sick leave and emergencies can be reported on the same day." }
+          ]
+        },
+        {
+          id: "expense", title: "Expense & Travel Policy", fmt: "Sample handbook · PDF",
+          chunks: [
+            { id: "E1", text: "Employees can claim up to ₹2,000 per day for meals while travelling for work, provided original bills are submitted within 15 days of travel.",
+              fact: "Employees can claim up to ₹2,000 per day for meals while travelling for work, if original bills are submitted within 15 days of travel." },
+            { id: "E2", text: "Hotel stays for work travel are capped at ₹4,500 per night in metro cities. Bookings above the cap need manager approval before travel.",
+              fact: "Hotel stays for work travel are capped at ₹4,500 per night in metro cities, and bookings above the cap need manager approval before travel." },
+            { id: "E3", text: "All expense claims are reimbursed in the next salary cycle after approval by the reporting manager and the finance team.",
+              fact: "Expense claims are reimbursed in the next salary cycle, after approval by the reporting manager and the finance team." }
+          ]
+        },
+        {
+          id: "remote", title: "Remote Work Policy", fmt: "Sample handbook · PDF",
+          chunks: [
+            { id: "R1", text: "Employees may work remotely up to 3 days per week. The remaining working days are spent in the office, unless a manager approves a fully remote arrangement.",
+              fact: "Employees may work remotely up to 3 days per week; the remaining working days are spent in the office unless a manager approves a fully remote arrangement." },
+            { id: "R2", text: "Remote work requests are approved by the reporting manager through the HR portal. Core collaboration hours are 11 AM to 4 PM, when every employee must be reachable online.",
+              fact: "Remote work requests are approved by the reporting manager through the HR portal, and core collaboration hours are 11 AM to 4 PM, when every employee must be reachable online." }
+          ]
+        },
+        {
+          id: "notes", title: "LangGraph Study Notes", fmt: "Sample notes · Markdown",
+          chunks: [
+            { id: "G1", text: "LangGraph models an agent workflow as a graph of nodes and edges. Each node is a function or agent, and edges decide which node runs next based on the shared state.",
+              fact: "LangGraph models an agent workflow as a graph of nodes and edges — each node is a function or agent, and edges decide which node runs next based on the shared state." },
+            { id: "G2", text: "The shared state in LangGraph is passed from node to node and updated at each step, so every agent can read what previous agents produced and add its own output.",
+              fact: "The shared state is passed from node to node and updated at each step, so every agent can read what previous agents produced and add its own output." },
+            { id: "G3", text: "Conditional edges allow the graph to loop back — for example, if the Verifier rejects a draft, control returns to the Writer instead of ending the workflow.",
+              fact: "Conditional edges let the graph loop back — if the Verifier rejects a draft, control returns to the Writer instead of ending the workflow." }
+          ]
+        }
+      ];
+
+      var PRESETS = [
+        { label: "Paid leave — how many days a year?", q: "How many paid annual leave days do full-time employees get per year?", icon: "cal", tag: "Grounded · retrieves L1 only", cls: "p-teal" },
+        { label: "Sick leave — when is a medical certificate needed?", q: "When is a medical certificate required for sick leave?", icon: "med", tag: "Grounded · retrieves L2", cls: "p-rose" },
+        { label: "Remote work — how many days a week?", q: "How many days per week can employees work remotely?", icon: "home", tag: "Grounded · retrieves R1", cls: "p-blue" },
+        { label: "Meal allowance on work travel?", q: "What is the meal allowance per day while travelling for work?", icon: "meal", tag: "Grounded · retrieves E1", cls: "p-amber" },
+        { label: "How does LangGraph pass work between agents?", q: "How does LangGraph pass work between agents using shared state?", icon: "graph", tag: "Grounded · retrieves G2", cls: "p-violet" },
+        { label: "What is the capital of France?", q: "What is the capital of France?", icon: "q", tag: "Not in the documents · Verifier blocks it", cls: "p-warn", warn: true }
+      ];
+
+      var STOPWORDS = { "what":1,"is":1,"the":1,"a":1,"an":1,"of":1,"do":1,"does":1,"how":1,"when":1,"many":1,"per":1,"for":1,"in":1,"on":1,"to":1,"are":1,"can":1,"get":1,"it":1,"its":1,"by":1,"and":1,"or":1,"if":1,"with":1,"from":1,"that":1,"this":1,"while":1,"between":1,"using":1,"used":1,"need":1,"needed":1 };
+
+      function tokenize(s){
+        return s.toLowerCase().replace(/[^a-z0-9₹\s]/g, " ").split(/\s+/).filter(function(w){ return w.length > 2 && !STOPWORDS[w]; });
+      }
+
+      function retrieve(question){
+        var qTokens = tokenize(question);
+        var scored = [];
+        /* How often each question token appears across all chunks.
+           A token that occurs in exactly one chunk is a distinguishing
+           token — it is the wording that separates the chunk that truly
+           answers the question from chunks that merely share its generic
+           vocabulary (e.g. "paid" separates paid annual leave in L1 from
+           sick leave in L2, which otherwise overlaps on leave / days /
+           employees / year). */
+        var docFreq = {};
+        var chunkTokens = [];
+        DOCS.forEach(function(doc){
+          doc.chunks.forEach(function(ch){
+            var cTokens = tokenize(ch.text);
+            chunkTokens.push(cTokens);
+            var seen = {};
+            cTokens.forEach(function(t){ if (!seen[t]){ seen[t] = 1; docFreq[t] = (docFreq[t] || 0) + 1; } });
+          });
+        });
+        var distinguishing = qTokens.filter(function(t){ return docFreq[t] === 1; });
+        var idx = 0;
+        DOCS.forEach(function(doc){
+          doc.chunks.forEach(function(ch){
+            var cTokens = chunkTokens[idx++];
+            var hits = 0;
+            qTokens.forEach(function(t){ if (cTokens.indexOf(t) !== -1) hits++; });
+            if (hits > 0) scored.push({ doc: doc, chunk: ch, score: hits, tokens: cTokens });
+          });
+        });
+        scored.sort(function(a, b){ return b.score - a.score; });
+        if (!scored.length) return [];
+        /* Tightened bar — a chunk is used only if BOTH hold:
+           1. Its overlap is close to the best match (at least 75% of the
+              top score), so a chunk cannot ride in on generic overlap
+              alone the way top-2 ranking allowed.
+           2. When the question has distinguishing tokens, the chunk
+              contains at least one of them, so it matches what makes
+              this question specific — not just its common words. */
+        var minScore = Math.ceil(scored[0].score * 0.75);
+        return scored.filter(function(r){
+          if (r.score < minScore) return false;
+          if (distinguishing.length && !distinguishing.some(function(t){ return r.tokens.indexOf(t) !== -1; })) return false;
+          return true;
+        }).slice(0, 2).map(function(r){ return { doc: r.doc, chunk: r.chunk, score: r.score }; });
+      }
+
+      function updateStats(){
+        var total = 0; DOCS.forEach(function(d){ total += d.chunks.length; });
+        var sd = document.getElementById("statDocs"); if (sd) sd.textContent = DOCS.length;
+        var sc = document.getElementById("statChunks"); if (sc) sc.textContent = total;
+      }
+      function renderAgentStatus(mode, activeId, grounded){
+        var host = document.getElementById("agentStage"); if (!host) return;
+        var acMap = { "c-teal": "var(--teal)", "c-blue": "var(--blue)", "c-violet": "var(--violet)", "c-orange": "var(--orange)", "c-rose": "var(--rose)", "c-amber": "var(--amber)" };
+        var activeIdx = -1;
+        AGENTS.forEach(function(a, i){ if (a.id === activeId) activeIdx = i; });
+        host.innerHTML = "";
+        AGENTS.forEach(function(a, idx){
+          var state = "idle", label = "Waiting", orb = ICONS[a.id] || a.short;
+          if (mode === "done"){ state = "done"; label = "Done"; orb = "✓"; }
+          else if (mode === "blocked"){
+            if (a.id === "supervisor"){ state = "done"; label = "Routed"; orb = "✓"; }
+            else if (a.id === "retriever"){ state = "fail"; label = "No match"; orb = "✕"; }
+            else if (a.id === "verifier"){ state = "fail"; label = "Blocked"; orb = "✕"; }
+            else { state = "skip"; label = "Stood down"; }
+          } else if (mode === "running"){
+            if (idx < activeIdx){
+              if (grounded === false && a.id === "retriever"){ state = "fail"; label = "No match"; orb = "✕"; }
+              else if (grounded === false && idx > 1){ state = "skip"; label = "Stood down"; }
+              else { state = "done"; label = "Done"; orb = "✓"; }
+            } else if (idx === activeIdx){
+              if (grounded === false && (a.id === "research" || a.id === "writer" || a.id === "reviewer")){ state = "skip"; label = "Standing down"; }
+              else { state = "active"; label = "Running…"; }
+            }
+          }
+          var d = document.createElement("div");
+          d.className = "stage-node " + state;
+          d.style.setProperty("--ac", acMap[a.cls]);
+          d.innerHTML = '<span class="stage-orb">' + orb + '</span><span class="stage-name">' + a.name + '</span><span class="stage-state">' + label + '</span>';
+          host.appendChild(d);
+        });
+      }
+      var lastRetrievedIds = [];
+
+      function focusChunk(id){
+        var found = null, fdoc = null;
+        DOCS.forEach(function(d){ d.chunks.forEach(function(c){ if (c.id === id){ found = c; fdoc = d; } }); });
+        if (!found) return;
+        document.querySelectorAll(".chunk.selected").forEach(function(el){ el.classList.remove("selected"); });
+        var el = document.getElementById("chunk-" + id);
+        if (el) el.classList.add("selected");
+        var cd = document.getElementById("chunkDetail"); if (!cd) return;
+        var wasHit = lastRetrievedIds.indexOf(id) !== -1;
+        cd.innerHTML = "<b>Chunk " + id + " · " + escapeHtml(fdoc.title) + (fdoc.isUploaded ? " · user-uploaded" : "") +
+          (wasHit ? '<span class="cd-badge">Retrieved in the last run ✓</span>' : "") + "</b>" +
+          '<span class="cd-fact"><b>Fact the Research agent extracts:</b> &ldquo;' + escapeHtml(found.fact) + '&rdquo;</span>' +
+          "<span>Ask a question using this chunk&rsquo;s own words and the Retriever will pull it in and cite it as <b>[" + id + "]</b>.</span>";
+      }
+
+      function renderDocs(){
+        var host = document.getElementById("docList");
+        host.innerHTML = "";
+        DOCS.forEach(function(doc){
+          var block = document.createElement("div");
+          block.className = "doc-block" + (doc.isUploaded ? " uploaded" : "");
+          var badge = doc.isUploaded ? ' <span class="u-doc-badge">User-uploaded · U1</span>' : '';
+          var html = '<p class="doc-title">' + escapeHtml(doc.title) + badge + ' <span class="fmt">' + escapeHtml(doc.fmt) + '</span></p>';
+          doc.chunks.forEach(function(ch){
+            html += '<div class="chunk' + (doc.isUploaded ? " u-chunk" : "") + '" id="chunk-' + ch.id + '" tabindex="0" role="button" data-chunk-id="' + ch.id + '" title="Tap to inspect this chunk"><span class="cid">Chunk ' + ch.id + ' · ' + escapeHtml(doc.title) + (doc.isUploaded ? " · user-uploaded" : "") + '</span>' + escapeHtml(ch.text) + '</div>';
+          });
+          block.innerHTML = html;
+          host.appendChild(block);
+        });
+        host.querySelectorAll(".chunk").forEach(function(el){
+          var open = function(){ focusChunk(el.getAttribute("data-chunk-id")); };
+          el.addEventListener("click", open);
+          el.addEventListener("keydown", function(ev){ if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); open(); } });
+        });
+        updateStats();
+      }
+
+      /* ---------- Upload: chunk pasted / file text into U1, U2… ---------- */
+      function chunkUploadedText(raw){
+        var text = (raw || "").replace(/\r\n/g, "\n").trim(); if (!text) return [];
+        var paras = text.split(/\n\s*\n+/).map(function(p){ return p.replace(/\s+/g, " ").trim(); }).filter(function(p){ return p.length > 0; });
+        if (paras.length <= 1 && text.length > 700){
+          var sents = text.replace(/\s+/g, " ").match(/[^.!?]+[.!?]+["']?|[^.!?]+$/g) || [text];
+          paras = []; var buf = "";
+          sents.forEach(function(s){ s = s.trim(); if (!s) return; if ((buf + " " + s).trim().length > 420 && buf){ paras.push(buf.trim()); buf = s; } else { buf = (buf + " " + s).trim(); } });
+          if (buf) paras.push(buf.trim());
+        }
+        if (paras.length <= 1 && paras[0] && paras[0].length > 500){
+          var words = paras[0].split(/\s+/); paras = [];
+          for (var i = 0; i < words.length; i += 70) paras.push(words.slice(i, i + 70).join(" "));
+        }
+        return paras.slice(0, 8).map(function(p, i){ return { id: "U" + (i + 1), text: p, fact: p }; });
+      }
+      function setUploadStatus(msg, ok){
+        var el = document.getElementById("uploadStatus"); if (!el) return;
+        el.className = "upload-status show " + (ok ? "ok" : "err"); el.innerHTML = msg;
+      }
+      function addUploadedDocument(title, rawText, sourceLabel){
+        var chunks = chunkUploadedText(rawText);
+        if (!chunks.length){ setUploadStatus("<b>Nothing to index.</b> Paste some text or choose a .txt / .md file first.", false); return false; }
+        for (var i = DOCS.length - 1; i >= 0; i--) if (DOCS[i].isUploaded) DOCS.splice(i, 1);
+        DOCS.push({ id: "uploaded", title: (title || "Your Document").trim() || "Your Document", fmt: sourceLabel + " · Not saved after reload", isUploaded: true, chunks: chunks });
+        renderDocs();
+        var rb = document.getElementById("removeUploadBtn"); if (rb) rb.style.display = "";
+        setUploadStatus("<b>Indexed as U1 ✓</b> &ldquo;" + escapeHtml((title || "Your Document")) + "&rdquo; is now in the Document Index with <b>" + chunks.length + " chunk" + (chunks.length === 1 ? "" : "s") + " (" + chunks.map(function(c){ return c.id; }).join(", ") + ")</b>. Ask a question using its words — the Retriever will highlight the chunk and the answer will cite <b>[U1]</b>. User-uploaded, in this tab only.", true);
+        var sv = document.getElementById("statVerdict"); if (sv) sv.textContent = "— U1 indexed";
+        return true;
+      }
+      function removeUploadedDocument(){
+        for (var i = DOCS.length - 1; i >= 0; i--) if (DOCS[i].isUploaded) DOCS.splice(i, 1);
+        renderDocs();
+        var rb = document.getElementById("removeUploadBtn"); if (rb) rb.style.display = "none";
+        var pt = document.getElementById("pasteText"); if (pt) pt.value = "";
+        var fi = document.getElementById("fileInput"); if (fi) fi.value = "";
+        setUploadStatus("<b>U1 removed.</b> The index is back to the sample documents only (L1–L3, E1–E3, R1–R2, G1–G3).", true);
+      }
+
+      var PICONS = {
+        cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M8 15h3"/></svg>',
+        med: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 8.4v7.2M8.4 12h7.2"/></svg>',
+        home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 12 3.8 20.5 11"/><path d="M5.8 9.3V20h12.4V9.3"/><path d="M9.9 17a3.2 3.2 0 0 1 4.2 0M7.8 14.4a6.2 6.2 0 0 1 8.4 0"/><circle cx="12" cy="19" r=".9" fill="currentColor" stroke="none"/></svg>',
+        meal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3.5 18.5h17"/><path d="M5 18.5a7 7 0 0 1 14 0"/><path d="M12 11.4V9.6M9.8 7.8h4.4"/></svg>',
+        graph: null,
+        q: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M9.6 9.4A2.5 2.5 0 1 1 12 12.3v1.4"/><circle cx="12" cy="16.8" r=".9" fill="currentColor" stroke="none"/></svg>'
+      };
+      PICONS.graph = ICONS.supervisor;
+
+      function renderPresets(){
+        var row = document.getElementById("presetRow");
+        row.innerHTML = "";
+        PRESETS.forEach(function(p){
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "preset-card " + (p.cls || "") + (p.warn ? " warn" : "");
+          b.innerHTML = '<span class="pc-ic">' + (PICONS[p.icon] || "") + '</span><span><span class="pc-q">' + p.label + '</span><span class="pc-tag">' + p.tag + '</span></span>';
+          b.addEventListener("click", function(){
+            row.querySelectorAll(".preset-card").forEach(function(c){ c.classList.remove("running"); });
+            b.classList.add("running");
+            document.getElementById("questionInput").value = p.q;
+            runDemo(p.q);
+          });
+          row.appendChild(b);
+        });
+      }
+
+      renderDocs();
+      renderPresets();
+      renderAgentStatus("idle");
+      (function wireUpload(){
+        var addBtn = document.getElementById("addPasteBtn");
+        if (addBtn) addBtn.addEventListener("click", function(){
+          var t = document.getElementById("uploadTitle").value;
+          var txt = document.getElementById("pasteText").value;
+          if (addUploadedDocument(t, txt, "Pasted text · User-uploaded")) document.getElementById("questionInput").focus();
+        });
+        var remBtn = document.getElementById("removeUploadBtn");
+        if (remBtn) remBtn.addEventListener("click", removeUploadedDocument);
+        var fileInput = document.getElementById("fileInput");
+        if (fileInput) fileInput.addEventListener("change", function(){
+          var f = fileInput.files && fileInput.files[0]; if (!f) return;
+          if (!/\.(txt|md)$/i.test(f.name) && f.type.indexOf("text") !== 0){ setUploadStatus("<b>That file type isn&rsquo;t supported here.</b> Please choose a .txt or .md file.", false); return; }
+          var reader = new FileReader();
+          reader.onload = function(){
+            var txt = String(reader.result || "").slice(0, 12000);
+            document.getElementById("pasteText").value = txt;
+            var title = f.name.replace(/\.(txt|md)$/i, "");
+            document.getElementById("uploadTitle").value = title;
+            addUploadedDocument(title, txt, f.name + " · User-uploaded");
+          };
+          reader.onerror = function(){ setUploadStatus("<b>Couldn&rsquo;t read that file.</b> Try pasting its text instead.", false); };
+          reader.readAsText(f);
+        });
+      })();
+
+      /* ================= Demo runner ================= */
+      var running = false;
+      var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      function buildSteps(question, results){
+        var grounded = results.length > 0;
+        var chunkIds = results.map(function(r){ return r.chunk.id; });
+        var allTitles = DOCS.map(function(d){ return d.title; }).join(" · ");
+        var steps = [];
+        steps.push({
+          agent: "supervisor", status: "ok", statusLabel: "Routed",
+          body: "Classified the question as document Q&amp;A and routed it through the graph.",
+          input: "&ldquo;" + escapeHtml(question) + "&rdquo;",
+          action: "Read state.question, classified intent, set the route for the graph.",
+          output: "<b>state.route</b> = &quot;document_qa&quot; → next node: Retriever"
+        });
+        if (grounded){
+          var factsPreview = results.map(function(r){ return escapeHtml(r.chunk.fact); }).join(" ");
+          if (factsPreview.length > 220) factsPreview = factsPreview.slice(0, 220) + "…";
+          steps.push({
+            agent: "retriever", status: "ok", statusLabel: "Found " + results.length + (results.length === 1 ? " chunk" : " chunks"),
+            body: "Searched the index. Closest match: <b>" + uniqueDocs(results) + "</b> — chunk" + (results.length === 1 ? "" : "s") + " " + chunkIds.join(", ") + " highlighted in the Document Index.",
+            input: "state.question + route = document_qa",
+            action: "Real system: OpenAI embedding → ChromaDB similarity search. This console: keyword search over the same indexed chunks.",
+            output: "<b>state.chunks</b> = [" + chunkIds.join(", ") + "]",
+            found: chunkIds
+          });
+          steps.push({
+            agent: "research", status: "ok", statusLabel: "Facts extracted",
+            body: "Read the retrieved chunk" + (results.length === 1 ? "" : "s") + " and extracted only the facts that answer the question.",
+            input: "state.chunks = [" + chunkIds.join(", ") + "]",
+            action: "Read each chunk, discarded irrelevant passages, kept answer-bearing facts with their chunk IDs.",
+            output: "<b>state.facts</b> = &ldquo;" + factsPreview + "&rdquo;"
+          });
+          steps.push({
+            agent: "writer", status: "ok", statusLabel: "Draft written",
+            body: "Drafted the answer from the extracted facts only — no model memory, no added claims.",
+            input: "state.facts from " + chunkIds.join(", "),
+            action: "Composed a direct answer, attaching a citation to each fact.",
+            output: "<b>state.draft</b> written with citations [" + chunkIds.join("], [") + "]"
+          });
+          steps.push({
+            agent: "reviewer", status: "ok", statusLabel: "Approved",
+            body: "Checked completeness and clarity against the original question.",
+            input: "state.draft + state.question",
+            action: "Verified the draft answers what was asked, in full, with no facts added or dropped.",
+            output: "<b>state.review_notes</b> = &quot;clear, complete&quot; → Verifier"
+          });
+          steps.push({
+            agent: "verifier", status: "ok", statusLabel: "Grounded ✓",
+            body: "Every claim traces to a source chunk, so the answer is released.",
+            input: "state.draft + state.chunks [" + chunkIds.join(", ") + "]",
+            action: "Matched each claim in the draft back to its source chunk, one by one.",
+            output: "<b>state.verdict</b> = &quot;grounded&quot; → conditional edge → END (release)"
+          });
+        } else {
+          steps.push({
+            agent: "retriever", status: "fail", statusLabel: "No match",
+            body: "<b>No chunk in the index is close enough</b> to this question. Indexed: " + escapeHtml(allTitles) + ".",
+            input: "state.question + route = document_qa",
+            action: "Searched every indexed chunk (samples + U1 if added). No chunk passed the relevance bar.",
+            output: "<b>state.chunks</b> = [] — no evidence found",
+            found: []
+          });
+          steps.push({
+            agent: "research", status: "skip", statusLabel: "Nothing to read",
+            body: "Zero chunks received, so there are no facts to extract.",
+            input: "state.chunks = []", action: "Checked for evidence to read — none supplied by Retriever.", output: "<b>state.facts</b> = [] · reports &quot;no evidence in the documents&quot;"
+          });
+          steps.push({
+            agent: "writer", status: "skip", statusLabel: "Stood down",
+            body: "With no facts, the Writer writes nothing — it may not draft from model memory. This is what prevents hallucination.",
+            input: "state.facts = []", action: "Refused to draft without evidence.", output: "<b>state.draft</b> = (empty)"
+          });
+          steps.push({
+            agent: "reviewer", status: "skip", statusLabel: "Skipped",
+            body: "No draft exists, so there is nothing to review.",
+            input: "state.draft = (empty)", action: "Skipped — no draft to check.", output: "<b>state.review_notes</b> = (none)"
+          });
+          steps.push({
+            agent: "verifier", status: "fail", statusLabel: "Blocked",
+            body: "Verdict: <b>not grounded</b>. No source chunk exists to check a claim against, so no answer is released.",
+            input: "state.draft (empty) + state.chunks []", action: "Grounding check failed — no claim can be traced to a source.", output: "<b>state.verdict</b> = &quot;not_grounded&quot; → <b>No answer released — not grounded</b>"
+          });
+        }
+        return { steps: steps, grounded: grounded };
+      }
+
+      function uniqueDocs(results){
+        var names = [];
+        results.forEach(function(r){ if (names.indexOf(r.doc.title) === -1) names.push(r.doc.title); });
+        return names.join(" and ");
+      }
+
+      function escapeHtml(s){
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      function runDemo(question){
+        if (running) return;
+        question = (question || "").trim();
+        var trace = document.getElementById("trace");
+        var answerBox = document.getElementById("answerBox");
+        if (!question){
+          trace.classList.remove("show");
+          answerBox.className = "answer-box";
+          answerBox.innerHTML = "";
+          document.getElementById("questionInput").focus();
+          return;
+        }
+        running = true;
+        var runBtn = document.getElementById("runBtn");
+        runBtn.disabled = true;
+        runBtn.textContent = "Agents working…";
+
+        /* clear previous highlights */
+        DOCS.forEach(function(d){ d.chunks.forEach(function(c){
+          var el = document.getElementById("chunk-" + c.id);
+          if (el) el.classList.remove("hit");
+        });});
+        answerBox.className = "answer-box";
+        answerBox.innerHTML = "";
+
+        var results = retrieve(question);
+        var plan = buildSteps(question, results);
+
+        var sv0 = document.getElementById("statVerdict"); if (sv0) sv0.textContent = "— running…";
+        var stateLive = document.getElementById("stateLive"); if (stateLive) stateLive.classList.remove("show");
+        renderAgentStatus("running", "supervisor", plan.grounded);
+        lastRetrievedIds = [];
+        var pb0 = document.getElementById("runProgressBar"); if (pb0) pb0.style.width = "4%";
+        var ls0 = document.getElementById("liveStatus"); if (ls0) ls0.innerHTML = "<b>Graph started</b> — the Supervisor is routing the question…";
+        trace.innerHTML = "";
+        trace.classList.add("show");
+        var stepEls = plan.steps.map(function(step){
+          var a = agentById(step.agent);
+          var wrap = document.createElement("div");
+          wrap.className = "trace-step";
+          wrap.setAttribute("data-agent", step.agent);
+          var statusCls = step.status === "ok" ? "st-ok" : (step.status === "fail" ? "st-fail" : "st-skip");
+          var foundHtml = "";
+          if (step.found && step.found.length){
+            foundHtml = '<div class="found">' + step.found.map(function(id){ return '<button type="button" class="found-chip" data-chunk="' + id + '">Retrieved · Chunk ' + id + ' — tap to inspect</button>'; }).join("") + '</div>';
+          }
+          var ioHtml = "";
+          if (step.input){
+            ioHtml = '<dl class="log-io"><div><dt>Input</dt><dd>' + step.input + '</dd></div><div><dt>Action</dt><dd>' + step.action + '</dd></div><div><dt>Output</dt><dd>' + step.output + '</dd></div></dl>';
+          }
+          wrap.innerHTML =
+            '<div class="trace-rail"><span class="trace-dot ' + a.cls + '">' + a.short + '</span><span class="trace-line"></span></div>' +
+            '<div class="trace-body"><h5>' + a.name + ' <span class="trace-status ' + statusCls + '">' + step.statusLabel + '</span></h5>' +
+            '<p>' + step.body + '</p>' + foundHtml + ioHtml + '</div>';
+          trace.appendChild(wrap);
+          return wrap;
+        });
+
+        trace.querySelectorAll(".found-chip").forEach(function(chip){
+          chip.addEventListener("click", function(){
+            var id = chip.getAttribute("data-chunk");
+            focusChunk(id);
+            var t = document.getElementById("chunk-" + id);
+            if (t) t.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+          });
+        });
+
+        var STEP_ACTIONS = { supervisor: "routing the question through the graph", retriever: "searching the index for evidence", research: "reading the chunks and extracting facts", writer: "drafting the answer from facts only", reviewer: "checking clarity and completeness", verifier: "matching every claim back to a source chunk" };
+        var delay = reduceMotion ? 0 : 620;
+        stepEls.forEach(function(el, i){
+          setTimeout(function(){
+            el.classList.add("in");
+            el.classList.add("done");
+            renderAgentStatus("running", plan.steps[i].agent, plan.grounded);
+            var pb = document.getElementById("runProgressBar");
+            if (pb) pb.style.width = Math.round(((i + 1) / plan.steps.length) * 100) + "%";
+            var ls = document.getElementById("liveStatus");
+            if (ls) ls.innerHTML = "<b>Step " + (i + 1) + " of " + plan.steps.length + " · " + agentById(plan.steps[i].agent).name + "</b> — " + STEP_ACTIONS[plan.steps[i].agent] + "…";
+            if (i === 1 && plan.grounded){
+              lastRetrievedIds = results.map(function(r){ return r.chunk.id; });
+              results.forEach(function(r){
+                var c = document.getElementById("chunk-" + r.chunk.id);
+                if (c) c.classList.add("hit");
+              });
+            }
+          }, delay * (i + 1));
+        });
+
+        setTimeout(function(){
+          renderAgentStatus(plan.grounded ? "done" : "blocked");
+          var pbf = document.getElementById("runProgressBar"); if (pbf) pbf.style.width = "100%";
+          var lsf = document.getElementById("liveStatus");
+          if (lsf) lsf.innerHTML = plan.grounded ? "<b>Finished.</b> Verifier verdict: <b>grounded ✓</b> — the answer is released with its sources below." : "<b>Finished.</b> Verifier verdict: <b>not grounded ✕</b> — no answer released. That refusal is the system working as designed.";
+          var sv = document.getElementById("statVerdict");
+          if (sv) sv.textContent = plan.grounded ? "✓ grounded · " + results.map(function(r){ return r.chunk.id; }).join(", ") : "✕ not grounded · blocked";
+          var sl = document.getElementById("stateLive"), slp = document.getElementById("stateLivePre");
+          if (sl && slp){
+            var ids = results.map(function(r){ return '"' + r.chunk.id + '"'; }).join(", ");
+            slp.textContent = plan.grounded ?
+              '{\n  "question": ' + JSON.stringify(question) + ',\n  "route": "document_qa",\n  "chunks": [' + ids + '],\n  "facts": [' + results.length + ' fact(s) extracted],\n  "draft": "written from facts only",\n  "review_notes": "clear, complete",\n  "verdict": "grounded"\n}' :
+              '{\n  "question": ' + JSON.stringify(question) + ',\n  "route": "document_qa",\n  "chunks": [],\n  "facts": [],\n  "draft": "",\n  "review_notes": "",\n  "verdict": "not_grounded"\n}';
+            sl.classList.add("show");
+          }
+          if (plan.grounded){
+            var ansText = results.map(function(r){ return escapeHtml(r.chunk.fact); }).join(" ");
+            var srcHtml = results.map(function(r){
+              return '<a class="src-link" href="#chunk-' + r.chunk.id + '" data-chunk="' + r.chunk.id + '">[' + r.chunk.id + '] ' + escapeHtml(r.doc.title) + (r.doc.isUploaded ? " · user-uploaded" : "") + '</a>';
+            }).join("");
+            answerBox.className = "answer-box ok show";
+            answerBox.innerHTML =
+              '<h5>Final answer — verified &amp; grounded <span class="verdict-pill ok">Verdict · Grounded ✓</span></h5>' +
+              '<p class="ans">' + ansText + '</p>' +
+              '<div class="sources"><b>Sources — retrieved chunks, check them yourself</b>' + srcHtml + '</div>';
+            answerBox.querySelectorAll(".src-link").forEach(function(link){
+              link.addEventListener("click", function(ev){
+                ev.preventDefault();
+                var target = document.getElementById("chunk-" + link.getAttribute("data-chunk"));
+                if (target) target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+              });
+            });
+          } else {
+            var allTitles2 = DOCS.map(function(d){ return escapeHtml(d.title) + (d.isUploaded ? " (U1 · user-uploaded)" : ""); }).join(" · ");
+            answerBox.className = "answer-box blocked show";
+            answerBox.innerHTML =
+              '<h5>No answer released — not grounded <span class="verdict-pill blocked">Verdict · Blocked ✕</span></h5>' +
+              '<p class="ans">No answer released — not grounded. The indexed documents don&rsquo;t cover that question, so the system won&rsquo;t guess — the same refusal the real system gives when the answer isn&rsquo;t in your documents.</p>' +
+              '<div class="sources"><b>What the index actually contains</b>' + allTitles2 + ' — try asking about one of those, in its own words.</div>';
+          }
+          running = false;
+          runBtn.disabled = false;
+          runBtn.textContent = "Run the agents";
+          answerBox.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" });
+        }, delay * (stepEls.length + 1));
+      }
+
+      /* One-tap paid-leave demo — hero button + demo spotlight */
+      var PAID_LEAVE_Q = "How many paid annual leave days do full-time employees get per year?";
+      function runPaidLeaveDemo(){
+        document.getElementById("questionInput").value = PAID_LEAVE_Q;
+        document.getElementById("demo").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+        setTimeout(function(){ runDemo(PAID_LEAVE_Q); }, reduceMotion ? 0 : 500);
+      }
+      var plBtn = document.getElementById("paidLeaveBtn");
+      if (plBtn) plBtn.addEventListener("click", runPaidLeaveDemo);
+      var heroBtn = document.getElementById("heroDemoBtn");
+      if (heroBtn) heroBtn.addEventListener("click", runPaidLeaveDemo);
+
+      document.getElementById("askForm").addEventListener("submit", function(ev){
+        ev.preventDefault();
+        runDemo(document.getElementById("questionInput").value);
+      });
+
+      /* Scroll-reveal micro-animations (JS-gated, skipped under reduced motion) */
+      (function(){
+        if (reduceMotion || !("IntersectionObserver" in window)) return;
+        var targets = document.querySelectorAll(".does-item, .rag-step, details.viva, .stack-row, .demo-spot, .graph-shell");
+        targets.forEach(function(el){ el.classList.add("rv"); });
+        var io = new IntersectionObserver(function(entries){
+          entries.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add("rv-in"); io.unobserve(e.target); } });
+        }, { threshold: 0.1 });
+        targets.forEach(function(el){ io.observe(el); });
+      })();
+    </script>
+  </body>
+</html>
